@@ -29,6 +29,9 @@
 | Tasa de FALLOS de escritura | 3.67 % | 3.83 % | 15.46 % |
 | AMAT de lectura (ciclos) | 1.050 | 1.055 | 1.089 |
 |   penalidad por fallo de lectura | 14.5 | 14.8 | 13.9 |
+|   stall de fallos que atrapa la L2 | 2,415 | 2,383 | 1,757 |
+|   stall de fallos que llegan a memoria | 1,381 | 1,441 | 1,483 |
+|   parte del stall que llega a memoria | 36.4 % | 37.7 % | 45.8 % |
 | AMAT sobre todos los accesos | 1.032 | 1.034 | 1.071 |
 | Stall por operacion ejecutada | 0.036 | 0.037 | 0.039 |
 | Utilizacion del bus de memoria | 5.07 % | 5.24 % | 6.55 % |

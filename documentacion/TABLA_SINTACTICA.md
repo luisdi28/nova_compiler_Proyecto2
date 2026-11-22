@@ -83,7 +83,7 @@ Deja `documentacion/tabla_sintactica.txt` con el autómata completo:
 | Estados del autómata LALR(1) | **257** |
 | Conflictos sin resolver | **0** |
 
-El archivo tiene cinco partes:
+El archivo tiene cuatro partes:
 
 1. **`Grammar`** — las 131 producciones numeradas. Ese número es el que se
    reduce: cuando el reporte dice «reduce using rule 116», es esta lista.
@@ -91,8 +91,20 @@ El archivo tiene cinco partes:
    aparece.
 3. **`Nonterminals, with rules where they appear`** — para cada no terminal, en
    qué reglas se define y en cuáles se usa.
-4. **`State 0` … `State 256`** — el autómata. Es el cuerpo de la tabla.
-5. Al final, cómo se resolvió **cada conflicto** por precedencia.
+4. **`State 0` … `State 256`** — el autómata. Es el cuerpo de la tabla, y ocupa
+   desde la línea 387 hasta el final.
+
+> **Por qué no hay una sección de conflictos.** Bison solo informa de los
+> conflictos que *quedan*, y aquí no queda ninguno: las declaraciones de
+> precedencia y asociatividad del preámbulo de `nova.y` resuelven todos los
+> casos ambiguos antes de que lleguen a reportarse. Por eso
+> `grep -c conflict documentacion/tabla_sintactica.txt` devuelve **0**, y por
+> eso bison tampoco escribe el archivo `nova.conflicts`.
+>
+> Que no haya conflictos **no** significa que la gramática no tuviera
+> ambigüedades: significa que están resueltas de forma declarada y deliberada,
+> que es distinto de dejar que bison elija por omisión. Las reglas de
+> precedencia están en el preámbulo de `fase2_sintactico/nova.y`.
 
 ### Cómo se lee un estado
 

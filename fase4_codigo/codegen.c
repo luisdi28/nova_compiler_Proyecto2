@@ -3213,6 +3213,27 @@ bool codegen_print_allocation(TACList *tac, FILE *out) {
 bool codegen_generate_vliw(TACList *tac, SymbolTable *st, FILE *out) {
     (void)st;
     if (tac == NULL || out == NULL) return false;
+
+    /* Las tablas de accesos guardan punteros PRESTADOS a los nombres de
+     * funcion del TAC, no copias. Si quedan entradas de una compilacion
+     * anterior, esos punteros apuntan a memoria ya liberada, y
+     * registrar_accesos_temporales() hace strcmp() sobre ellos para buscar la
+     * funcion: lectura despues de free.
+     *
+     * Pasaba de verdad. Con --sym, main.c genera un TAC aparte para calcular
+     * el layout, lo libera, y despues llama aqui con el TAC real; valgrind
+     * marcaba "Invalid read of size 1" en codegen.c:864 en los doce programas
+     * de test/ejemplos/. No se notaba porque la memoria liberada casi siempre
+     * conserva los bytes viejos y la comparacion falla igual que si la entrada
+     * no existiera, pero el comportamiento es indefinido: con otro estado del
+     * asignador puede coincidir con un nombre y devolver mediciones de la
+     * compilacion anterior, o segmentar.
+     *
+     * codegen_print_allocation() ya limpiaba asi; a esta entrada le faltaba. */
+    memset(accesos_base, 0, sizeof(accesos_base));
+    memset(accesos_asignados, 0, sizeof(accesos_asignados));
+    n_accesos_base = n_accesos_asignados = 0;
+
     asignacion_habilitada = nivel_opt >= 2;
     sal = out;
     bool ok = construir_programa(tac);

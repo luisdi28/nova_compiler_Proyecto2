@@ -105,6 +105,42 @@ NVX := $(SALIDA)/$(NOMBRE_F).nvx
 tabla: $(BIN)
 	./$(BIN) --sym "$(F)"
 
+# Fase 2. La tabla sintactica LALR(1) que construye bison: el automata
+# completo, con sus estados, las acciones de desplazar y reducir, y como se
+# resolvio cada conflicto por precedencia. Es lo que hay que poder ensenar
+# cuando piden "la tabla" del analizador sintactico.
+#
+# No se genera en la compilacion normal porque son casi 300 KB que no hacen
+# falta para compilar; se pide aparte. El informe esta en
+# documentacion/TABLA_SINTACTICA.md, que explica como leerlo.
+TABLA_SINT := documentacion/tabla_sintactica.txt
+
+tabla-sintactica: $(TABLA_SINT)
+	@echo "---------------------------------------------------------------"
+	@grep -m1 -A 6 "^Grammar" $(TABLA_SINT) | head -8
+	@echo "..."
+	@printf 'reglas de la gramatica: %s\n' \
+	  "$$(sed -n '/^Grammar/,/^Terminals/p' $(TABLA_SINT) \
+	      | grep -cE '^ +[0-9]+ ')"
+	@printf 'estados del automata:   %s\n' \
+	  "$$(grep -c '^State ' $(TABLA_SINT))"
+	@printf 'conflictos sin resolver: %s\n' \
+	  "$$(grep -c 'conflict on token' $(TABLA_SINT) || true)"
+	@echo "---------------------------------------------------------------"
+	@echo "tabla completa en: $(TABLA_SINT)"
+	@echo "como leerla:       documentacion/TABLA_SINTACTICA.md"
+
+# Se genera en un directorio aparte a proposito: si bison escribiera sobre
+# fase2_sintactico/nova.tab.c habria que borrarlo despues, y entonces pedir la
+# tabla obligaria a recompilar el parser. Asi este objetivo no toca nada de lo
+# que usa la compilacion normal.
+$(TABLA_SINT): $(PARSE_DIR)/nova.y
+	@mkdir -p documentacion
+	@tmp=$$(mktemp -d); \
+	 bison -v -Wcounterexamples -o "$$tmp/nova.tab.c" $< && \
+	 mv "$$tmp/nova.output" $@; \
+	 rc=$$?; rm -rf "$$tmp"; exit $$rc
+
 # Fase 6. 'make vivacidad F=archivo.nv' muestra los conjuntos del analisis;
 # 'make metricas F=archivo.nv' pone lado a lado lo que cuesta optimizar y lo
 # que se gana, que es el intercambio que hay que poder explicar.

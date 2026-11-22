@@ -49,10 +49,18 @@ def cargar(directorio):
         crudo.setdefault(tronco, {})[nivel] = leer(
             os.path.join(directorio, nombre))
 
+    # Volcados dejados por una version anterior del guion, que metia el sufijo
+    # aleatorio de mktemp en el nombre. Se descartan: si se cuentan, el mismo
+    # programa aparece dos veces y los totales salen inflados sin aviso --- que
+    # es exactamente lo que paso al comparar dos mediciones.
+    rancios = sorted(p for p in crudo if p.startswith("_tmp_"))
+    for p in rancios:
+        del crudo[p]
+
     completos = {p: v for p, v in crudo.items()
                  if all(n in v for n in NIVELES)}
     parciales = sorted(set(crudo) - set(completos))
-    return completos, parciales
+    return completos, parciales, rancios
 
 
 def suma(datos, clave):
@@ -113,6 +121,7 @@ def fila_global(datos):
                   "l2_load_miss", "l2_store_hit", "l2_store_miss",
                   "inv_ejecutadas", "mem_accesos", "mem_ciclos",
                   "saltos_tomados", "delay_vacios",
+                  "stall_l2_hit", "stall_l2_miss",
                   "ops_slot0", "ops_slot1", "ops_slot2", "ops_slot3",
                   "ops_slot4"):
         d[clave] = suma(datos, clave)
@@ -182,6 +191,17 @@ def tabla_derivadas(porniv):
     linea("AMAT de lectura (ciclos)", lambda d: amat_load(d))
     linea("  penalidad por fallo de lectura", lambda d: penalidad_load(d),
           "{:.1f}")
+    # Seccion 5.1: la penalidad promedio de arriba mezcla dos costos muy
+    # distintos. Con stall_l2_hit y stall_l2_miss se separan.
+    if any("stall_l2_hit" in porniv[n] for n in NIVELES):
+        linea("  stall de fallos que atrapa la L2",
+              lambda d: d.get("stall_l2_hit", 0), "{:,}")
+        linea("  stall de fallos que llegan a memoria",
+              lambda d: d.get("stall_l2_miss", 0), "{:,}")
+        linea("  parte del stall que llega a memoria",
+              lambda d: pct(d.get("stall_l2_miss", 0),
+                            d.get("stall_l2_hit", 0)
+                            + d.get("stall_l2_miss", 0)), "{:.1f} %")
     linea("AMAT sobre todos los accesos", lambda d: amat(d))
     linea("Stall por operacion ejecutada",
           lambda d: d["ciclos_stall"] / d["instrucciones"])
@@ -333,7 +353,12 @@ def main():
               file=sys.stderr)
         return 2
 
-    datos, parciales = cargar(directorio)
+    datos, parciales, rancios = cargar(directorio)
+    if rancios:
+        print("AVISO: {} volcado(s) con nombre de directorio temporal, "
+              "descartados por venir de una version anterior del guion "
+              "(bastaria con borrarlos): {}"
+              .format(len(rancios), ", ".join(rancios)), file=sys.stderr)
     if not datos:
         print("no hay ningun programa con los tres niveles en {}".format(
             directorio), file=sys.stderr)

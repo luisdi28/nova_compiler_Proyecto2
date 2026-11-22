@@ -4,232 +4,248 @@ Compilador Nova (CE1108) en la raíz, procesador CERBERO (CE4301) en
 `ARQUITECTURA/`, que es la disposición que describe
 `ARQUITECTURA/docs/compiler-integration.md`.
 
-## Qué se tomó de cada lado
+## Esta unión fue de tres vías
 
-No fue copiar un árbol sobre el otro: **cada proyecto traía la versión nueva de
-cosas distintas**, y copiar en una sola dirección habría perdido una de las dos.
+A diferencia de la primera, los dos zips **descendían de un mismo ancestro**: el
+proyecto ya unificado del 18 de noviembre. Cada lado avanzó sobre su mitad y
+ninguno tocó la del otro, así que la unión no tuvo un solo conflicto real. Se
+comprobó archivo por archivo:
 
-| | De dónde salió | Por qué |
+| | Cambios reales | Solo fin de línea |
 |---|---|---|
-| Todo el compilador: `fase1`…`fase6`, `main.c`, `test/`, `ide/`, `pruebas_profesor/`, `tools/`, `Makefile` | **nova_compiler** | Es el que tiene las cinco iteraciones: desenrollado, reordenamiento, asignación de registros con derrame, calendarización y el simulador de ciclos. El del otro zip es una foto de la iteración 3 (su `fase6_optimizacion/` no tiene `desenrollado.c`). |
-| `ARQUITECTURA/` completo | **nova_cerbero** | Trae la jerarquía de caché (`l1_dcache.sv`, `l2_cache.sv`, `l2_arbiter.sv`), los contadores de las secciones 5.2 y 5.3, y el `barrido/` con las métricas por configuración. Lo que traía el compilador era una foto vieja. |
-| `test/tb_nova_rtl.sv` | **nova_compiler** | Es el nuevo: lee `perf_ciclos` y `perf_instrucciones` del procesador y acepta `EXPECTED_OUT=`, `DMEM_DUMP=` y `OMITIR_VERIFICACION_RETORNO`. El de nova_cerbero es el viejo y simple. |
+| Lado compilador del zip de arquitectura | **0** | 69 |
+| Lado arquitectura del zip de compiladores | **0** | — |
+| Lado compilador del zip de compiladores, contra el ancestro | **0** | 49 |
 
-### Corrección: la primera versión de este documento afirmaba de más
+Esa tercera fila importa y conviene decirla claro: **el zip
+`nova_compiler_Proyecto2-iteracion5` es byte a byte el proyecto del 18 de
+noviembre**, salvo que viene con fin de línea CRLF (de Windows) y agrega un PDF.
+No trae código nuevo.
 
-Decía que «no se perdió ningún archivo de ninguno de los dos lados». **Era
-falso**, y lo detectó una auditoría posterior que comparó los listados completos
-de los dos árboles. Al tomar `documentacion/` entero del lado del compilador se
-perdieron cinco guías que solo existían del otro lado:
+### Qué se tomó de cada lado
 
-`ITERACION1_IDE.md`, `ITERACION2_IR_BLOQUES.md`, `ITERACION3_VIVACIDAD.md`,
-`PRUEBA_IDE_ITERACION3.md` y `PRUEBAS_IDE.md` — esta última enlazada desde el
-`README`, que quedó con un enlace roto.
+| | De dónde | Por qué |
+|---|---|---|
+| Todo el compilador: `fase1`…`fase6`, `main.c`, `test/`, `ide/`, `pruebas_profesor/`, `tools/`, `Makefile`, `documentacion/` | **nova_compiler** | Idéntico en los tres árboles; se toma de aquí por tener fin de línea LF |
+| `ARQUITECTURA/` completo | **VLIW-cache** | Es el único lado con trabajo nuevo (ver abajo) |
+| `estres_*.nv`, `correr_estres.sh`, `editor.nv` | **VLIW-cache** | Programas nuevos de estrés de caché y buffers |
 
-Ya están restauradas. El resto de la diferencia entre los dos listados son
-artefactos generados (`.hex`, `.s`, `.nvx`, `.salida_arq/`, el binario
-`novaide`) y `CAMBIOS_arquitectura_nueva.md`, que se excluyó a propósito por las
-razones que están más abajo.
+### Lo que se dejó fuera, y por qué
 
-Un caso que **no** fue pérdida: `test/advertencias/W009_no_cabe_en_imem.nv`
-desapareció, pero porque `test/run_tests.sh` lo reemplazó por un caso generado
-en el momento, con dos aserciones en vez de una. Esa cobertura mejoró.
+| Archivo | Razón |
+|---|---|
+| `CAMBIOS_arquitectura_nueva.md` | Sigue afirmando «**No hay tal caché**: `src/cpu/` no tiene ningún módulo de caché». Era cierto para una versión anterior; hoy el árbol trae `l1_dcache.sv`, `l2_cache.sv`, `l2_arbiter.sv` y la jerarquía instanciada en `top.sv`. Entregarlo sería entregar un documento que contradice al propio RTL. |
+| `test/advertencias/W009_no_cabe_en_imem.nv` | No es pérdida: `test/run_tests.sh` lo **genera** en el momento (línea 340) con dos aserciones en vez de una. El archivo estático quedó redundante. |
+| `.hex`, `.nvx`, `.s`, `.asm`, `p.*`, `.salida_arq/`, `novac`, `novaide` | Artefactos de compilación, se regeneran con `make`. |
 
-La lección de método: comparar listas de archivos es barato y había que hacerlo
-antes de afirmar que no faltaba nada. Se comprueba así:
+### La comprobación que faltó la vez anterior
+
+La primera versión de este documento afirmaba que no se había perdido ningún
+archivo, y era falso: se habían perdido cinco guías de `documentacion/`. La
+comprobación cuesta un comando y ahora se hizo **en las dos direcciones**:
 
 ```bash
 diff <(cd arbol_a && find . -type f | sort) <(cd arbol_b && find . -type f | sort)
 ```
 
-## Lo que ya se verificó sobre el proyecto unificado
+El resultado fue el de la tabla de arriba: dos archivos fuera, los dos a
+propósito, y nada del lado de compiladores.
+
+---
+
+## El trabajo nuevo, todo del lado de arquitectura
+
+| Qué | Dónde |
+|---|---|
+| **Dos contadores nuevos**: `stall_l2_hit` y `stall_l2_miss`, que reparten la penalidad de un fallo de L1 según lo que hizo la L2 | `src/cpu/perf_counters.sv` |
+| **Configuración `CERBERO_SIN_L2`** como línea base para medir qué aporta la L2 | `src/cpu/top.sv` |
+| **Barrido de jerarquía con 11 configuraciones** (L1 de 512 B a 16 KB, L2 de 4 a 64 KB, y sin L2), 162 informes de métricas | `ARQUITECTURA/barrido/jerarquia/` |
+| **Cinco programas de estrés** de caché, conflictos, escritura y buffers | `estres_*.nv`, `correr_estres.sh` |
+| **§12 del análisis de rendimiento**: los niveles de optimización de NOVA | `docs/analisis-rendimiento.md` |
+| **Decisión D6 reescrita**: inclusiva con invalidación hacia atrás, con la historia de la decisión | `docs/jerarquia-memoria.md` |
+
+Los contadores nuevos son un cambio **aditivo**: los que ya leía
+`test/tb_nova_rtl.sv` por nombre jerárquico (`ciclos`, `bundles`,
+`instrucciones`, `l1_*`, `l2_*`, `mem_*`) siguen ahí con el mismo nombre, y las
+rutas `dut.u_perf` y `dut.u_mem_sys.u_mem.storage` también. Por eso esta unión
+**no necesitó arreglar el testbench**, al contrario de la primera.
+
+### Dos cosas que esta unión resolvió sin tocar código
+
+**La política de inclusión ya no se contradice.** La documentación del
+compilador recomienda «alinear el código, que implementa inclusiva, con los
+documentos, que dicen NINE». Esa recomendación quedó vieja: `docs/jerarquia-memoria.md`
+§D6 ahora documenta explícitamente *inclusiva con invalidación hacia atrás* y
+explica la historia (NINE hasta la Iteración 3, inclusiva desde la 4, y por qué
+se quedaron con ella). Código y documentos concuerdan.
+
+**La §11.5 ya no está pendiente.** Era el único pendiente del análisis de
+arquitectura. Ahora es la §12, y cita `documentacion/ITERACION5_NIVELES.md` con
+sus cifras medidas.
+
+---
+
+## Lo verificado sobre el árbol unificado
 
 | | |
 |---|---|
 | Compilación | sin una sola advertencia de `gcc -Wall -Wextra` |
-| `make prueba-unidad` | 295 correctas, 0 fallidas |
-| `make prueba-ide` | 131 correctas, 0 fallidas |
-| `sh tools/verificar.sh 12` en `-O0`, `-O1` y `-O2` | **26 idénticos bit a bit, 0 distintos** en los tres |
+| `make test` | **295 correctas, 0 fallidas** |
+| `make prueba-ide` | **131 correctas, 0 fallidas** |
 
-Ese último es el que importa para la unión: el `cerbero_asm.py` que ensambla es
-el de la arquitectura **nueva**, y acepta el ensamblador que produce el
-compilador sin un solo bit de diferencia. El contrato del ISA se mantiene:
-`docs/isa.md` es idéntico en los dos proyectos.
-
-### Compatibilidad del RTL, comprobada archivo por archivo
-
-| Qué | Estado |
-|---|---|
-| `top.sv` sigue exponiendo `perf_ciclos` y `perf_instrucciones` | sí — el testbench del compilador elabora contra la CPU nueva |
-| `CERBERO_IMEM_FILE` / `CERBERO_DMEM_FILE` | siguen siendo el mecanismo de carga |
-| `NUM_WORDS` por omisión en `top.sv` | 16384, igual que el `DMEM_WORDS` del testbench |
-| Paquetes `*_pkg.sv` que exigirían orden de compilación | ninguno; solo `cerbero_defs.svh`, cubierto por el `-I` |
-| Cómo compila el RTL cada proyecto | los dos usan `cpu/*.sv` completo, así que el glob del compilador es correcto |
+> ⚠️ **La documentación del compilador declara 461/461 y 249/249.** Esas cifras
+> no salen de este código: `make test` da 295 y `make prueba-ide` da 131, igual
+> que el 18 de noviembre. Lo mismo ocurre con el −40 % de ciclos y el −80 % de
+> accesos: lo medido es **−30,3 %** y **−61,9 %**, que es justo lo que cita la
+> §12 del análisis de arquitectura. Los dos entregables del mismo proyecto no
+> dicen lo mismo, y el de arquitectura es el que concuerda con el código.
+>
+> La documentación también cita archivos que no existen:
+> `fase6_optimizacion/renombramiento.c`, `fase6_optimizacion/promocion.c`, las
+> banderas `--personalizado` y `--opt-*`, y las pruebas
+> `dce_efectos_scribe.nv`, `renombramiento_waw_real.nv`,
+> `renombramiento_war_real.nv` y `renombramiento_mixto.nv`. Las tres últimas
+> aparecen en su tabla de **pruebas obligatorias de la §6**, así que un lector
+> que las busque no las encuentra. La capacidad sí está cubierta, por
+> `renombramiento_waw.nv`, `renombramiento_war.nv` y
+> `renombramiento_llamada.nv`.
 
 ---
 
-## El arreglo que hizo falta: el testbench y la caché
+## Verificación del lint del RTL
 
-La unión no funcionó a la primera. Todas las corridas sobre el RTL fallaban en
-la elaboración:
+La documentación del compilador dice: «El lint del RTL (Verilator) falla en
+`eviction_buffer.sv`; conviene corregirlo.» Se comprobó con Verilator 5.020, la
+misma versión que declara el documento, y **es cierto**: `make lint` en
+`ARQUITECTURA/src/build/` falla con cuatro avisos, todos en ese archivo.
+
+No se corrigieron porque `AGENTS.md` prohíbe modificar `ARQUITECTURA/`. Quedan
+diagnosticados:
+
+| Línea | Aviso | Qué pasa | Arreglo |
+|---|---|---|---|
+| 118 | `WIDTHEXPAND` | `ocupadas == ENTRIES` compara 4 bits contra un entero de 32 | comparar contra una constante del ancho de `ocupadas` |
+| 161 | `WIDTHEXPAND` + `WIDTHTRUNC` | `idx = head_idx + k` ensancha a 32 bits y vuelve a truncar a 3 | sumar `k` ya truncado al ancho de `idx` |
+| 150 | `LATCH` sobre `es_cabeza` | **es benigno**: se asigna en la línea 180 y se lee en la 182, las dos dentro del mismo `if`, así que nunca se lee un valor retenido. Verilator lo marca porque formalmente retiene valor cuando `k >= ocupadas` | inicializar `es_cabeza` (y `idx`) al principio del `always_comb`, junto a `fusiona`, `fusion_idx` y `hay_conflicto`, que sí se inicializan |
+
+Los tres son de una línea. El del latch conviene arreglarlo aunque sea benigno:
+un `always_comb` que infiere latch es lo primero que mira cualquiera que revise
+RTL, y cuesta menos arreglarlo que explicarlo.
+
+---
+
+## Un defecto del instrumental, encontrado al comparar dos máquinas
+
+Al cotejar la medición de dos equipos, los totales diferían un 0,2 %: 547 238
+ciclos en `-O0` contra 546 111, y una tabla decía 40 programas donde la otra
+decía 39. Los resultados por programa eran idénticos, así que la diferencia no
+venía del hardware ni del compilador.
+
+**La causa.** `run_equivalencia.sh` genera un programa al vuelo,
+`muchos_temporales`, en un directorio de `mktemp`. El nombre del volcado de
+métricas se armaba aplanando la ruta del fuente, así que el sufijo aleatorio del
+directorio temporal quedaba dentro del nombre del archivo:
 
 ```
-test/tb_nova_rtl.sv:84: error: Unable to bind wire/reg/memory
-                        `dut.u_dmem.storage[OUT_COUNT_WORD]'
+de una corrida:  _tmp_nova_equiv.RtOMWd_muchos_temporales.O0.txt
+de la otra:      _tmp_nova_equiv.bMwhGa_muchos_temporales.O0.txt
 ```
 
-El testbench lee la salida de `scribe` metiéndose en la memoria del procesador
-**por nombre jerárquico**. Con la arquitectura vieja esa memoria era
-`dut.u_dmem`; con la jerarquía nueva ya no existe ese módulo. Los puertos
-estaban bien —por eso la comprobación de puertos no lo detectó—, lo que cambió
-fue la estructura interna.
+Como los nombres difieren, la segunda corrida **no sobrescribía** la primera:
+las dos sobrevivían y el mismo programa se contaba dos veces. La cuenta cierra
+exacto en los tres niveles (546 111 + 1 127 = 547 238).
 
-Pero cambiar la ruta no alcanzaba, y esta es la parte que importa:
+**Lo que lo hacía peligroso no era el error sino que se acumulaba en silencio**:
+cada medición nueva habría sumado otra copia, y los totales habrían seguido
+subiendo sin que nada avisara. Un número que crece solo entre dos corridas de la
+misma prueba es la clase de dato que termina en un informe.
 
-> **La L1-D es write-through, pero la L2 es write-back.** Cuando el programa
-> levanta `halted`, lo que escribió puede estar todavía **sucio en la L2**, sin
-> haber bajado a la memoria principal. Leer el arreglo de memoria en ese momento
-> devolvería ceros: los programas correrían, darían el `R6` correcto y
-> reportarían **cero valores de salida**. Un fallo silencioso.
-
-El procesador ya resuelve esto: `top.sv` levanta `l2_vaciar` cuando el pipeline
-se detuvo, y expone **`mem_drenada`**, que se pone en alto solo cuando el write
-buffer está vacío, la L2 no retiene líneas sucias, el eviction buffer está
-vacío y el bus está libre.
-
-Los tres cambios en `test/tb_nova_rtl.sv`:
+**El arreglo**, en dos frentes:
 
 | | |
 |---|---|
-| Conectar `mem_drenada` del DUT | es la señal que dice que no queda nada en vuelo |
-| Esperar a `mem_drenada` en vez de 8 ciclos fijos | un bundle detenido en un fallo puede quedarse decenas de ciclos, y el último store atraviesa dos buffers |
-| `dut.u_dmem.storage` → `dut.u_mem_sys.u_mem.storage` | la ruta nueva |
+| `test/run_equivalencia.sh` | las fuentes con ruta absoluta —las generadas al vuelo— usan solo el basename, que es estable, así que una corrida sobrescribe a la anterior |
+| `tools/tabla_niveles.py` | descarta los volcados con nombre temporal y **avisa**, para que un archivo de una versión vieja no pueda volver a inflar nada |
 
-La espera es de ciclos del arnés: `cycles` no avanza ahí, así que **no entra en
-las métricas** que se reportan.
+Los tres volcados mal nombrados se renombraron al nombre estable en vez de
+volver a simular: se comprobó que su contenido era byte a byte idéntico entre
+las dos máquinas.
 
-## Verificado sobre el RTL con la caché
+**Las cifras publicadas no cambian**: 546 111 → 380 473, −30,3 %, que es lo que
+sale contando el programa una sola vez.
 
-| | |
-|---|---|
-| `make prueba-rtl-profesor` | **6 de 6**, con el `R6` y la salida de `scribe` correctos |
-| Lectura de la salida de `scribe` | correcta: el drenado funciona |
+### De paso, dos cosas quedaron demostradas
 
-### Lo que cuesta la caché
+**La simulación es determinista entre máquinas.** Los volcados de contadores de
+`muchos_temporales` salieron byte a byte iguales en dos equipos distintos, en
+los tres niveles. Lo que se mide aquí es lo que va a medir cualquiera que corra
+la batería.
 
-| Programa | Sin caché | Con caché | |
-|---|---|---|---|
-| `matriz_1000.nv` | 351 232 | 352 737 | ×1.00 |
-| `cola.nv` | 24 088 | 24 211 | ×1.01 |
-| `cifrado.nv` | 269 | 371 | ×1.38 |
-| `div_cero.nv` | 48 | 108 | ×2.25 |
-
-**En los programas grandes la caché no cuesta casi nada** —`matriz_1000` sube un
-0.4 %— porque tienen buena localidad y los fallos en frío se amortizan. Los que
-se ven castigados son los diminutos, donde los fallos obligatorios son casi todo
-el trabajo: `div_cero` se duplica, pero son 60 ciclos.
-
-Eso también despeja el techo que preocupaba: `matriz_1000` queda en 352 737 de
-500 000, un 70.5 %. **No hizo falta tocar ningún `CYCLES=`.**
+**La medición es reproducible entre corridas.** Los 117 volcados de dos
+mediciones consecutivas son idénticos archivo por archivo.
 
 ---
 
-## El segundo arreglo: la prueba de unrolling medía el IPC
+## Un uso después de liberar en el compilador, encontrado al verificar el informe
 
-Después de la unión, `make prueba-rtl-unrolling` falló:
+Comprobando una afirmación de la documentación ---que había «una prueba
+diferencial sin fallos»--- se corrió `sh tools/verificar.sh` y reportó **13
+verificaciones fallidas**. Eran dos cosas distintas y las dos están arregladas.
 
-```
-Fallo: -O2 no mejora el IPC de test/optimizaciones/unroll_variable_pequena.nv
-       (-O1=0.393, -O2=0.387)
-```
+### Las doce primeras: lectura después de `free` en `codegen.c`
 
-**No era un fallo del compilador.** `-O2` corre ese programa en **300 ciclos
-contra 387 de `-O1`, un 22.5 % más rápido**. Lo que bajó fue el IPC, y bajó
-*porque* la optimización funcionó: el desenrollado elimina instrucciones de
-sobrecarga más rápido de lo que elimina ciclos, así que el numerador de
-`instrucciones ÷ ciclos` cae más que el denominador.
-
-Antes de unir, este caso daba `0.459 → 0.470` y pasaba por un pelo. La caché
-empujó los dos IPC hacia abajo y cruzó el umbral. **La caché lo destapó; la
-causa es que la aserción estaba mal escrita desde el principio.**
-
-`test/optimizaciones/run_rtl.sh`: `verificar_mejora_ipc()` →
-`verificar_mejora_ciclos()`, que exige que bajen los ciclos e imprime el IPC al
-lado como información.
-
-| Caso | ciclos `-O1` → `-O2` | | IPC |
-|---|---|---|---|
-| `reordenamiento_ciclo.nv` | 688 → 577 | −16.1 % | 0.385 → 0.430 |
-| `unroll_variable_pequena.nv` | 387 → 300 | −22.5 % | 0.393 → 0.387 |
-| `unroll_variable_400.nv` | 15 714 → 4 250 | −73.0 % | 0.460 → 0.540 |
-
-Hay más sobre esto en `documentacion/EVIDENCIA_OPTIMIZACION.md`.
-
-### Y una advertencia repetida 164 veces
-
-`$value$plusargs("EXPECTED_OUT=%s", …)` se llamaba descartando el resultado, e
-Icarus avisaba en **cada** corrida sobre el RTL — 164 advertencias por batería
-tapando la salida útil. Ya se recoge en una variable; la batería sale limpia.
-
----
-
-## La prueba que decide, sobre el proyecto unificado
+`valgrind` marcaba *Invalid read of size 1* en los doce programas de
+`test/ejemplos/`:
 
 ```
-equivalencia RTL: 117 correctas, 0 fallidas (-O0/-O1/-O2)
+Invalid read of size 1
+   at strcmp
+   by registrar_accesos_temporales (codegen.c:864)
+   by codegen_generate_vliw (codegen.c:3218)
+   by main (main.c:914)
+ Address is 0 bytes inside a block of size 10 free'd
+   by tac_free (tac.c:144)
+   by main (main.c:638)      <- liberado aqui
+ Block was alloc'd at
+   by dup_str (tac.c:59)
+   by main (main.c:626)      <- creado aqui
 ```
 
-39 programas × 3 niveles sobre el RTL **con la jerarquía de caché**, comparando
-`R6` y la salida de `scribe` entre niveles. La unión está verificada.
+Las tablas `accesos_base` y `accesos_asignados` guardan punteros **prestados** a
+los nombres de función del TAC, no copias, y son estáticas, así que sobreviven
+entre compilaciones. Con `--sym`, `main.c` genera un TAC aparte para calcular el
+layout de la tabla de símbolos, lo libera, y después llama al generador con el
+TAC real; la búsqueda de la función hace `strcmp` contra los punteros liberados.
 
-### Lo que gana optimizar, ahora medido con caché
+`codegen_print_allocation()` ya limpiaba esas tablas antes de generar; a
+`codegen_generate_vliw()` le faltaba. El arreglo son tres líneas.
 
-| | Ciclos | Contra `-O0` |
-|---|---|---|
-| `-O0` | 546 111 | — |
-| `-O1` | 523 935 | −4.1 % |
-| **`-O2`** | **380 473** | **−30.3 %** |
+**Lo que hace instructivo el caso es por qué no se notaba.** La memoria liberada
+casi siempre conserva los bytes viejos, así que la comparación falla igual que si
+la entrada no existiera y el compilador produce el código correcto. Pero es
+comportamiento indefinido: con otro estado del asignador el nombre podría
+coincidir y devolver las mediciones de la compilación anterior, o segmentar.
+**Ninguna batería de resultados lo habría detectado**, porque todas comparan
+salidas y la salida era correcta. Hizo falta una herramienta que mirara la
+memoria en vez del resultado.
 
-Prácticamente lo mismo que sin caché (−30.5 %). Tiene sentido: el desenrollado y
-la calendarización atacan el tiempo de emisión, no el de memoria, así que la
-ganancia sobrevive al cambio de jerarquía.
+Verificado: de **12 programas con errores de valgrind a 0**.
 
-### Por qué la caché no rompe la corrección
+### La decimotercera: un hueco en `tools/depurar.sh`
 
-`ARQUITECTURA/src/cpu/top.sv` instancia ahora
-`LSU → L1-D → write buffer → l2_arbiter → L2 → mem_system`, con una señal
-`cache_stall` que detiene el pipeline cuando un acceso no se resuelve en el
-ciclo.
+`FALLA W008 detuvo la compilacion (rc=1)`. No era del compilador.
+`test/advertencias/W008_region_segura_llena.nv` necesita un programa tan grande
+que también se pasa de los 2048 bundles de IMEM, así que además de W008 dispara
+E410 y la compilación aborta a propósito. `test/run_tests.sh` ya compilaba ese
+caso con `--calendario`, que emite la advertencia sin ejecutar el enlace; a
+`tools/depurar.sh` le faltaba la misma excepción.
 
-**Esto no afecta la corrección**: el hardware hace el interbloqueo, y la regla
-de tres bundles entre productor y consumidor —de la que depende todo el relleno
-que emite el compilador— es de dependencias de registro, no de memoria, y sigue
-igual. Por eso los 26 programas siguen saliendo idénticos bit a bit.
+Ahora `sh tools/depurar.sh` termina con **`todo en orden`**.
 
-**Lo que sí cambia son los ciclos.** Todas las cifras medidas hasta ahora salen
-del procesador *sin* caché, así que hay que volver a tomarlas.
+### De paso, lo que sí confirmó la verificación profunda
 
-> ⚠️ `CAMBIOS_arquitectura_nueva.md`, que venía en la raíz del proyecto de
-> arquitectura, **quedó desactualizado**: dice «no hay tal caché» y que las
-> latencias no cambian. Era cierto para la versión anterior; la de este zip sí
-> trae la jerarquía instanciada. No se incluyó en la unión para no dejar un
-> documento que contradice al RTL.
-
-### El único techo de ciclos que está ajustado
-
-Si algo falla por tiempo, va a ser este:
-
-| Programa | Ciclos sin caché | Techo declarado | Uso |
-|---|---|---|---|
-| **`matriz_1000.nv`** | 351 232 | 500 000 | **70 %** |
-| `cola.nv` | 24 088 | 100 000 | 24 % |
-| `convolucion.nv` | 91 946 | 500 000 | 18 % |
-| el resto | — | 20 000 (por omisión) | < 48 % |
-
-Si `matriz_1000` se pasa del techo, **no es un error del compilador**: es que la
-caché agregó detenciones. El arreglo es una línea, subir `CYCLES=` en
-`test/ejecucion/matriz_1000.esperado`.
-
-Vale la pena mirar los ciclos nuevos aunque todo pase: comparar
-`matriz_1000` con y sin caché es material directo para el análisis de
-rendimiento de la Iteración 5.
+`sh tools/verificar.sh` compara la codificación binaria que produce `novac`
+contra el ensamblador `cerbero_asm.py` del proyecto de arquitectura, que está
+escrito por separado y en otro lenguaje: **26 programas idénticos bit a bit**.
+Dos implementaciones independientes del mismo contrato del ISA coincidiendo
+exactamente es una comprobación cruzada difícil de conseguir por casualidad.

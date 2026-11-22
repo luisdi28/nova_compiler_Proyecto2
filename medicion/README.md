@@ -11,6 +11,11 @@ Cada archivo se llama `<ruta_del_fuente_aplanada>.O<nivel>.txt` y lleva un
 ejecución; `desbordado` es pegajoso y vale 1 si algún contador llegó al tope,
 en cuyo caso toda cifra derivada de él es falsa.
 
+Incluye `stall_l2_hit` y `stall_l2_miss`, los contadores de la sección 5.1 que
+reparten `stall_por_miss` según lo que hizo la L2 con la lectura. Los dos tienen
+que sumar exactamente `stall_por_miss`; si no lo hacen, quedó un fallo en vuelo
+y la medición no sirve.
+
 Rehacer las tablas sin simular:
 
 ```bash

@@ -236,6 +236,15 @@ d_fase3() {
         nombre=$(basename "$f" .nv); codigo=${nombre%%_*}
         if [ "$codigo" = "W010" ]; then
             salida=$($NOVAC -O1 "$f" -o "$TMP/a.out" 2>&1); rc=$?
+        elif [ "$nombre" = "W008_region_segura_llena" ]; then
+            # Este caso no puede compilar del todo, y es a proposito: para
+            # llenar la region segura de la boveda hace falta un programa que
+            # tambien se pasa de los 2048 bundles de IMEM, asi que ademas de
+            # W008 dispara E410 y la compilacion aborta. Con --calendario se
+            # llega a emitir la advertencia sin ejecutar el enlace, que es
+            # como lo prueba test/run_tests.sh; aqui faltaba la excepcion y el
+            # caso se reportaba como fallo del compilador.
+            salida=$($NOVAC --calendario "$f" -o "$TMP/a.out" 2>&1); rc=$?
         else
             salida=$($NOVAC "$f" -o "$TMP/a.out" 2>&1); rc=$?
         fi

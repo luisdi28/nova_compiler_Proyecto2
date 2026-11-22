@@ -89,7 +89,18 @@ for source in test/ejecucion/*.nv test/ejemplos/*.nv \
         if [ -n "$METRICAS_DIR" ]; then
             # El nombre del programa lleva la ruta aplanada para que dos
             # fuentes con el mismo basename en carpetas distintas no se pisen.
-            plano=$(printf '%s' "${source%.nv}" | tr '/' '_')
+            #
+            # Salvo las fuentes generadas al vuelo, que viven en un directorio
+            # de mktemp: aplanar su ruta mete el sufijo aleatorio en el nombre
+            # del volcado, y entonces cada corrida deja una copia nueva en vez
+            # de sobrescribir la anterior. El efecto es que el programa se
+            # cuenta una vez mas en cada medicion y los totales se inflan sin
+            # que nada avise. Para esas se usa solo el basename, que es
+            # estable.
+            case $source in
+                /*) plano=$(basename "${source%.nv}") ;;
+                *)  plano=$(printf '%s' "${source%.nv}" | tr '/' '_') ;;
+            esac
             METRICAS="$METRICAS_DIR/${plano}.O$level.txt"
         fi
         export METRICAS

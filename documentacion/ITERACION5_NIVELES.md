@@ -212,6 +212,40 @@ diferencia son arbitraje del bus y encolado, que el modelo analítico no
 incluye. Estar dentro de 3 ciclos sobre 11.6 por dos caminos independientes es
 una comprobación cruzada, no una coincidencia.
 
+### 5.1 Optimizar vuelve a la L2 menos útil
+
+Los contadores `stall_l2_hit` y `stall_l2_miss` que la arquitectura agregó para
+su §5.1 reparten esos mismos ciclos de stall según lo que hizo la L2 con la
+lectura. Suman exactamente `stall_por_miss`, lo que sirve de comprobación:
+2 415 + 1 381 = 3 796 en `-O0`, y 1 757 + 1 483 = 3 240 en `-O2`.
+
+| | `-O0` | `-O1` | `-O2` | |
+|---|---|---|---|---|
+| Stall de fallos que **atrapa la L2** | 2 415 | 2 383 | 1 757 | **−27.2 %** |
+| Stall de fallos que **llegan a memoria** | 1 381 | 1 441 | 1 483 | **+7.4 %** |
+| Parte del stall que llega a memoria | 36.4 % | 37.7 % | **45.8 %** | |
+
+**`-O2` baja un 27 % los stalls que la L2 alcanza a atrapar, y *sube* un 7 % los
+que llegan hasta la memoria principal.** La proporción que llega a memoria pasa
+de poco más de un tercio a casi la mitad.
+
+Es la misma historia de la sección 4, vista desde la jerarquía. El tráfico que
+la asignación de registros elimina es el del marco de pila: unas pocas
+palabras, siempre calientes, y cuando fallan es la L2 la que las tiene. Lo que
+queda son los arreglos, cuyos fallos de arranque la L2 tampoco tiene. Así que
+**a medida que el compilador optimiza, la L2 pierde utilidad relativa**: se
+queda sin los fallos que sabía atender.
+
+Eso conecta con el hallazgo del barrido de la arquitectura, donde la L2 vuelve
+*más lentos* varios patrones sin reuso (0.87×–0.93× en `patron_stride` y
+`patron_secuencial`). Las dos mediciones apuntan a lo mismo desde lados
+distintos: **la L2 de CERBERO ayuda cuando hay reuso que L1 no alcanza a
+retener, y en este corpus optimizar reduce justamente esa clase de tráfico.**
+
+Sin estos dos contadores la penalidad solo se podía promediar —13.9 ciclos en
+`-O2`—, y ese promedio esconde que está hecho de dos costos muy distintos: 8
+ciclos cuando acierta la L2 y 53 cuando no.
+
 ---
 
 ## 6. Ocupación por ranura: dónde queda el margen

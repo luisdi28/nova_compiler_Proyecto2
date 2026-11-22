@@ -170,6 +170,12 @@ module tb_nova_rtl;
       $fdisplay(metricas_file, "stall_por_wb %0d",    dut.u_perf.stall_por_wb);
       $fdisplay(metricas_file, "stall_por_raw %0d",   dut.u_perf.stall_por_raw);
       $fdisplay(metricas_file, "stall_por_evict %0d", dut.u_perf.stall_por_evict);
+      // Contadores de la seccion 5.1: los mismos ciclos de stall_por_miss,
+      // repartidos segun lo que hizo la L2 con esa lectura. Permiten separar
+      // la penalidad de un fallo que la L2 atrapa (8 ciclos) de la de uno que
+      // llega a memoria principal (53), que antes solo se podia promediar.
+      $fdisplay(metricas_file, "stall_l2_hit %0d",     dut.u_perf.stall_l2_hit);
+      $fdisplay(metricas_file, "stall_l2_miss %0d",    dut.u_perf.stall_l2_miss);
       $fdisplay(metricas_file, "l1_load_hit %0d",     dut.u_perf.l1_load_hit);
       $fdisplay(metricas_file, "l1_load_miss %0d",    dut.u_perf.l1_load_miss);
       $fdisplay(metricas_file, "l1_store_hit %0d",    dut.u_perf.l1_store_hit);

@@ -1,0 +1,2195 @@
+% =====================================================================
+% Documentación técnica - Proyecto Grupal II - CE1108 Compiladores e Intérpretes
+% Para compilar:  pdflatex documentacion_compilador.tex  (dos veces, para el índice)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[shorthands=off]{babel}
+\babelprovide[import,main]{spanish}
+\emergencystretch=3em
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds}
+\pgfplotsset{compat=1.17}
+
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black,
+  pdftitle={Documentación técnica del compilador Nova - Proyecto Grupal II},
+  pdfauthor={Araya Porras Luis Diego; Piedra Montero Joseph; Somarribas Montero Isaac}}
+
+% Colores simples para los diagramas
+\definecolor{azulc}{RGB}{214,230,245}
+\definecolor{verdec}{RGB}{214,240,222}
+\definecolor{naranjac}{RGB}{252,232,204}
+\definecolor{grisc}{RGB}{238,238,238}
+\definecolor{rojoc}{RGB}{250,215,215}
+
+% Código fuente (acepta tildes y ñ)
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  frame=single, framerule=0.3pt, rulecolor=\color{black!40},
+  backgroundcolor=\color{grisc!60},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, xleftmargin=0.5em, xrightmargin=0.5em,
+  aboveskip=0.8em, belowskip=0.6em,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {→}{{$\to$}}1,
+}
+
+\newcommand{\nv}[1]{\texttt{#1}}
+\newcommand{\regla}[1]{\paragraph{#1}\mbox{}\\}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small CE1108 -- Proyecto Grupal II}
+\rhead{\small Documentación técnica del compilador Nova}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large Instituto Tecnológico de Costa Rica\par}
+{\large Escuela de Ingeniería en Computadores\par}
+\vspace{1.2cm}
+{\Large CE1108 -- Compiladores e Intérpretes\par}
+\vspace{1.8cm}
+{\huge\bfseries Documentación técnica\par}
+\vspace{0.4cm}
+{\LARGE Compilador Nova para el procesador VLIW CERBERO\par}
+\vspace{0.6cm}
+{\Large Proyecto Grupal II\par}
+\vspace{0.3cm}
+{\large Optimizaciones de compilador y jerarquía de memoria caché\par}
+\vspace{2cm}
+{\large Profesor:\par}
+{\large Leiton Jiménez Jason\par}
+\vspace{1.2cm}
+{\large Estudiantes:\par}
+\vspace{0.2cm}
+{\large Araya Porras Luis Diego -- 2021086423\par}
+{\large Piedra Montero Joseph -- 2023047830\par}
+{\large Somarribas Montero Isaac -- 2020125516\par}
+\vfill
+{\large Fecha de entrega: 20 de noviembre del 2026\par}
+{\large Semestre II, 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Introducción}
+
+\subsection{Qué es este proyecto}
+
+En el Proyecto I se definió el lenguaje \textbf{Nova}, un lenguaje con tipos estáticos, palabras
+reservadas en latín y extensión \nv{.nv}. En el Proyecto II se amplía el compilador que ya existía
+(\nv{novac}) con tareas nuevas. Además de revisar que el programa esté bien
+escrito, debe producir código \textbf{rápido} para un procesador real, el procesador
+\textbf{CERBERO}, un procesador VLIW de cinco ranuras.
+
+El trabajo del compilador en este proyecto tiene cuatro partes:
+
+\begin{enumerate}
+  \item \textbf{Parser, AST y representación intermedia (IR):} leer el programa, corregir lo que
+        quedó pendiente del Proyecto I y generar código de tres direcciones.
+  \item \textbf{Optimizaciones:} desenrollado de lazos (\textit{loop unrolling}), eliminación de
+        código muerto (DCE), reordenamiento de instrucciones, \textit{spilling} de registros y
+        calendarización de los \textit{bundles} VLIW.
+  \item \textbf{Simulador de ciclos y renombramiento:} contar cuántos ciclos tarda un programa.
+  \item \textbf{IDE:} un editor con sugerencias, corrección automática, errores marcados y
+        detección de clones de código.
+\end{enumerate}
+
+Además, el compilador se integra con la arquitectura del procesador CERBERO (con
+caché L1 y L2): el binario que produce \nv{novac} se ejecuta en el procesador, y con los
+contadores del hardware se mide cuánto aporta cada optimización.
+
+\subsection{Teoría necesaria}
+
+Esta sección resume las ideas teóricas que se necesitan para entender el resto
+del documento.
+
+\paragraph{Fases de un compilador.} Un compilador se divide en etapas. El \textit{analizador
+léxico} lee los caracteres y los agrupa en \textit{tokens} (por ejemplo \nv{varia}, \nv{suma},
+\nv{=}, \nv{5}). El \textit{analizador sintáctico} revisa que los tokens sigan la gramática y
+construye un \textit{árbol sintáctico abstracto} (AST). El \textit{analizador semántico} revisa
+cosas que la gramática no puede ver, como que una variable esté declarada o que los tipos
+coincidan. Después se genera una \textit{representación intermedia} (IR), se optimiza, y por
+último se genera el código para el procesador destino.
+
+\paragraph{Código de tres direcciones (TAC).} Es una IR donde cada instrucción tiene a lo sumo un
+destino y dos operandos, por ejemplo \nv{t3 = a + b}. Es fácil de analizar y de transformar, y
+no depende del procesador. Los \nv{t0, t1, \dots} son \textit{temporales}: valores que el
+compilador inventa y que después asigna a registros.
+
+\paragraph{Bloques básicos y grafo de flujo de control (CFG).} Un \textit{bloque básico} es una
+secuencia de instrucciones que siempre se ejecuta de principio a fin, sin saltos que entren por
+el medio ni salgan antes del final. El CFG es un grafo cuyos nodos son los bloques y cuyas
+flechas son los saltos posibles entre ellos. Los lazos aparecen como ciclos en este grafo.
+
+\paragraph{Análisis de vivacidad (\textit{liveness}).} Un valor está \textit{vivo} en un punto del
+programa si se va a leer más adelante sin que lo sobrescriban antes. Si un valor nunca está vivo,
+calcularlo no sirve de nada. Este análisis se resuelve como un problema de \textit{punto fijo}:
+se repiten las ecuaciones hasta que los conjuntos dejan de cambiar.
+
+\paragraph{Dependencias de datos.} Al reordenar instrucciones hay que respetar tres tipos de
+dependencia entre dos instrucciones que usan el mismo registro:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llp{6.2cm}}
+\toprule
+\textbf{Tipo} & \textbf{Significa} & \textbf{Ejemplo} \\
+\midrule
+RAW (lectura después de escritura) & dependencia verdadera & \nv{t1 = a + b} y luego \nv{t2 = t1 * c}: la segunda necesita el resultado de la primera. \\
+WAR (escritura después de lectura) & anti-dependencia & \nv{t2 = x + 1} y luego \nv{x = 5}: no se puede escribir \nv{x} antes de que la primera lo lea. \\
+WAW (escritura después de escritura) & dependencia de salida & dos instrucciones escriben el mismo registro: debe quedar el valor de la última. \\
+\bottomrule
+\end{tabular}
+\caption{Los tres tipos de dependencia de datos.}
+\end{table}
+
+WAR y WAW son \textit{falsas}: solo existen porque se reutiliza el nombre. Si cada escritura usa un
+nombre nuevo (\textit{renombramiento}) desaparecen y hay más libertad para reordenar.
+
+\paragraph{Asignación de registros y \textit{spilling}.} El procesador tiene pocos registros. Para
+decidir cuál temporal va en cuál registro se construye un \textit{grafo de interferencia}: cada
+temporal es un nodo y se unen con una arista los que están vivos al mismo tiempo. Pintar el grafo
+con tantos colores como registros hay da una asignación válida. Si no alcanzan los colores, algún
+valor se guarda en la pila (memoria). Eso se llama \textit{spilling} (derrame).
+
+\paragraph{Procesador VLIW y calendarización estática.} En un procesador VLIW cada instrucción
+larga (\textit{bundle}) trae varias operaciones, una para cada unidad funcional. El hardware no
+detecta dependencias: el compilador es el que decide en qué \textit{bundle} y en qué ranura va
+cada operación, y rellena con NOP lo que no pueda usar. A esto se le llama calendarización
+estática. En CERBERO un resultado tarda 3 \textit{bundles} en estar disponible, y después de cada
+salto hay un \textit{delay slot} que siempre se ejecuta.
+
+\paragraph{Jerarquía de memoria.} La caché L1 y la L2 guardan copias de la memoria para que los
+accesos sean más rápidos. El tiempo promedio de acceso es
+\[
+\text{AMAT} = T_{\text{acierto}} + \text{tasa de fallos} \times \text{penalidad por fallo}.
+\]
+Un compilador que genera menos accesos a memoria ayuda a la caché, porque hay menos oportunidades
+de fallar.
+
+\paragraph{Detección de clones.} Dos trozos de código son clones \textit{Tipo I} si son iguales
+salvo espacios y comentarios; \textit{Tipo II} si son iguales salvo los nombres de las variables y
+los valores literales; y \textit{Tipo III} si son parecidos pero con sentencias agregadas o
+quitadas.
+
+\subsection{Qué se espera de este documento}
+
+Este documento explica el ambiente de
+desarrollo, responde las preguntas de los atributos de ingeniería (CI y PM), describe el diseño
+con diagramas UML, de arquitectura y de funcionalidades, explica cada optimización con su
+regla, sus precondiciones, la transformación y ejemplos reales, presenta las pruebas y las
+métricas medidas, y termina con las instrucciones de uso, la bitácora, las conclusiones, las
+recomendaciones y las referencias.
+
+Todos los números de este documento se obtuvieron ejecutando el compilador y el procesador; no
+son estimaciones manuales. Los comandos para repetirlos están en la sección
+\ref{sec:uso}.
+
+
+
+\section{Ambiente de desarrollo}
+
+\subsection{Herramientas utilizadas}
+
+Todo el proyecto se desarrolló y se probó en Linux (Ubuntu 24.04). Estas son las herramientas y
+las versiones con las que se compiló y se corrieron todas las pruebas que aparecen en este
+documento.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{4.2cm}p{5.6cm}p{4.2cm}}
+\toprule
+\textbf{Herramienta} & \textbf{Para qué se usó} & \textbf{Versión} \\
+\midrule
+GCC (lenguaje C) & Escribir y compilar el compilador (\nv{novac}) y el núcleo del IDE (\nv{novaide}) & 13.3.0 \\
+GNU Make & Automatizar la compilación y todas las pruebas & 4.3 \\
+Flex & Generar el analizador léxico a partir de \nv{nova.l} & 2.6.4 \\
+GNU Bison & Generar el analizador sintáctico a partir de \nv{nova.y} & 3.8.2 \\
+Python 3 & Servidor local del IDE, scripts de prueba y de mediciones & 3.13 \\
+HTML, CSS y JavaScript & Interfaz web del IDE (sin librerías externas) & -- \\
+Icarus Verilog (\nv{iverilog}, \nv{vvp}) & Simular el RTL de CERBERO y medir ciclos reales & 12.0 \\
+Verilator & Revisión estática (\textit{lint}) del RTL de CERBERO & 5.020 \\
+\LaTeX{} (pdfTeX) & Escribir este documento & TeX Live 2023 \\
+Navegador web & Usar el IDE en \nv{http://127.0.0.1:8099/} & Chrome / Firefox \\
+\bottomrule
+\end{tabular}
+\caption{Herramientas y versiones.}
+\end{table}
+
+\subsection{Lenguajes y librerías}
+
+\begin{itemize}
+  \item El compilador está escrito en \textbf{C} (estándar GNU, compilado con \nv{-Wall -Wextra}
+        y sin advertencias). No depende de librerías externas: las tablas, las listas y los conjuntos
+        se implementaron directamente en el proyecto.
+  \item El analizador léxico y el sintáctico se generan con \textbf{Flex} y \textbf{Bison}.
+  \item El IDE usa un servidor en \textbf{Python} que llama al núcleo en C, y una interfaz en
+        \textbf{HTML/CSS/JavaScript} puro.
+  \item El procesador CERBERO está en \textbf{SystemVerilog}.
+        Es el destino de la compilación y también el ``oráculo'': si el programa
+        da el resultado esperado en el RTL, el código generado es correcto.
+\end{itemize}
+
+\subsection{Organización del código}
+
+El código sigue las fases del compilador. Cada fase está en su propia carpeta.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{3.6cm}p{5.4cm}p{5cm}}
+\toprule
+\textbf{Carpeta} & \textbf{Archivos principales} & \textbf{Qué hace} \\
+\midrule
+\nv{fase1\_lexico} & \nv{nova.l}, \nv{diag.c} & Tokens y mensajes de error (E1xx) \\
+\nv{fase2\_sintactico} & \nv{nova.y}, \nv{ast.c}, \nv{enlace.c} & Gramática, AST y enlace entre archivos (\nv{importa}) \\
+\nv{fase3\_semantico} & \nv{semantic.c}, \nv{symtab.c} & Tipos, ámbitos y tabla de símbolos (E3xx) \\
+\nv{fase4\_codigo} & \nv{tac.c}, \nv{codegen.c} & Generación de TAC, asignación de registros, calendarización y bundles \\
+\nv{fase5\_ide} & \nv{ide\_completar.c}, \nv{ide\_arreglar.c}, \nv{ide\_diag.c}, \nv{ide\_clones.c} & Núcleo del IDE en C \\
+\nv{fase6\_optimizacion} & \nv{bloques.c}, \nv{vivacidad.c}, \nv{muerto.c}, \nv{desenrollado.c} & CFG, vivacidad, eliminación de código muerto y desenrollado, sobre el TAC \\
+\nv{ide} & \nv{servidor.py}, \nv{web/} & Servidor y editor web \\
+\nv{test} & \nv{run\_tests.sh}, \nv{optimizaciones/}, \nv{ejecucion/}, \dots & Conjunto de pruebas \\
+\nv{ARQUITECTURA} & \nv{src/cpu}, \nv{docs}, \nv{tools} & Procesador CERBERO con caché \\
+\bottomrule
+\end{tabular}
+\caption{Organización de carpetas del proyecto.}
+\end{table}
+
+El programa principal (\nv{main.c}) lee las banderas, llama a cada fase en orden y decide qué
+imprimir. El proyecto tiene cerca de 23\,700 líneas escritas a mano entre C, Flex, Bison, Python y
+JavaScript (29\,500 contando lo que generan Flex y Bison)
+(sin contar el RTL).
+
+\subsection{Metodología}
+
+El desarrollo fue iterativo, siguiendo las iteraciones:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{cp{6cm}p{5.5cm}}
+\toprule
+\textbf{Iteración} & \textbf{Qué se hizo} & \textbf{Dónde se ve} \\
+\midrule
+1 & IDE con todos sus requerimientos y mejoras del Proyecto I & Sección \ref{sec:ide} \\
+2 & Representación intermedia y bloques básicos & Secciones \ref{sec:tac} y \ref{sec:cfg} \\
+3 & Vivacidad, DCE, \textit{loop unrolling}, \textit{spilling} y reordenamiento & Sección \ref{sec:opt} \\
+4 & Calendarización VLIW y simulador de ciclos & Sección \ref{sec:vliw} \\
+5 & Integración con el procesador con caché y medición por niveles & Secciones \ref{sec:integracion} y \ref{sec:pruebas} \\
+\bottomrule
+\end{tabular}
+\caption{Iteraciones del compilador.}
+\end{table}
+
+Cada cambio al compilador se validó con las baterías de pruebas de la sección
+\ref{sec:pruebas}. La regla adoptada fue: \textbf{una optimización solo vale si el programa
+sigue dando el mismo resultado}, es decir, el mismo valor de retorno en \nv{R6} y la misma salida
+de \nv{scribe}.
+
+\section{Atributos}
+
+\subsection{Atributo de Conocimiento de Ingeniería (CI)}
+
+\paragraph{Pregunta.} ¿Cuáles conceptos matemáticos o de ciencias naturales y conocimientos
+especializados usó en la solución del proyecto? Explique con detalle y muestre un ejemplo.
+
+\paragraph{Respuesta.} En el proyecto se aplicaron varios conceptos de matemática y de ciencias de la
+computación. Los principales son estos:
+
+\begin{enumerate}
+  \item \textbf{Lenguajes formales y autómatas.} El lexer se define con expresiones regulares
+        (que Flex convierte en un autómata finito) y el parser con una gramática libre de
+        contexto que Bison convierte en un analizador LALR(1).
+  \item \textbf{Teoría de grafos.} El CFG es un grafo dirigido; los lazos son ciclos en ese grafo.
+        El \textit{grafo de interferencia} de la asignación de registros es un grafo no dirigido.
+        El calendarizador usa un \textit{grafo de dependencias} (acíclico) y calcula su camino
+        crítico.
+  \item \textbf{Teoría de conjuntos y puntos fijos.} El análisis de vivacidad se plantea con
+        conjuntos y ecuaciones que se repiten hasta que ya no cambian (punto fijo). Termina
+        siempre porque los conjuntos solo pueden crecer y son finitos.
+  \item \textbf{Coloreo de grafos.} Asignar registros equivale a colorear el grafo de
+        interferencia. Es un problema NP-completo, por eso se usa una heurística (simplificar,
+        seleccionar y derramar con prudencia).
+  \item \textbf{Aritmética modular y álgebra de bits.} Los enteros de Nova son de 32 bits, así
+        que sumas y multiplicaciones se hacen módulo $2^{32}$. Al plegar constantes en tiempo de
+        compilación el resultado debe ser el mismo que daría el procesador. También se usa que
+        multiplicar por una potencia de dos es desplazar bits.
+  \item \textbf{Estadística y modelos de costo.} Para decidir si conviene desenrollar un lazo se
+        usa un modelo de costo (ahorro de saltos contra crecimiento del código). Para evaluar
+        la caché se usa la fórmula del AMAT.
+  \item \textbf{Arquitectura de computadores.} Latencias de 3 \textit{bundles}, ranuras por
+        tipo de unidad funcional y \textit{delay slots}. Todo ello se modela en el
+        calendarizador.
+\end{enumerate}
+
+\paragraph{Ejemplo 1: vivacidad y código muerto.} Las ecuaciones del análisis son
+\[
+\text{VIVO\_SAL}(B)=\bigcup_{S \in \text{suc}(B)} \text{VIVO\_ENT}(S), \qquad
+\text{VIVO\_ENT}(B)=\text{USO}(B)\ \cup\ \bigl(\text{VIVO\_SAL}(B)\setminus \text{DEF}(B)\bigr).
+\]
+Tomemos este programa (\nv{dce\_ciclo\_con\_efecto.nv}):
+
+\begin{lstlisting}
+varia muerto : integer = 40;
+varia derivado_muerto : integer = muerto + 2;
+varia resultado_ignorado : integer = informar(12);
+\end{lstlisting}
+
+Nadie lee \nv{derivado\_muerto}, así que no está vivo al salir y se elimina. Al quitarlo, nadie
+lee \nv{muerto} tampoco y también se elimina (el análisis se repite hasta el punto fijo).
+Pero \nv{informar(12)} se conserva, porque la función llama a \nv{scribe} y eso es un efecto
+visible; solo se quita el guardado del resultado. El compilador avisa con la advertencia W010.
+
+\paragraph{Ejemplo 2: AMAT medido.} Con el procesador con caché, el AMAT de lectura es
+$1 + 0{,}0064 \times 13{,}9 = 1{,}089$ ciclos en \nv{-O2} y $1 + 0{,}0035 \times 14{,}5 = 1{,}050$
+ciclos en \nv{-O0} (datos de la sección \ref{sec:corpus}).
+
+La tasa de fallos sube con \nv{-O2} y aun así el costo baja, y la cuenta absoluta explica por qué:
+el número de fallos no crece ---de hecho \textbf{baja} un 11,9\,\%, de 1\,895 a 1\,670---, pero
+desaparecen 74\,332 accesos, de los cuales \textbf{el 99,70\,\% eran aciertos}. El denominador
+pierde a sus miembros más fáciles, así que el porcentaje de fallos empeora mientras los ciclos
+perdidos en memoria bajan un 14,6\,\%.
+
+Este ejemplo es justamente el de un juicio que exige entender el modelo y no solo leer el
+indicador: quedarse en la tasa de aciertos llevaría a concluir que optimizar daña la caché, y lo
+que pasó es que \textbf{le quitó los aciertos gratis}.
+
+\paragraph{Ejemplo 3: aritmética modular.} Al desenrollar un lazo \nv{i < limite} por un factor
+de 4, el compilador revisa \nv{i + 3 < limite}. Si \nv{limite} fuera cercano a
+$2^{31}-1$ esa suma se desbordaría y la condición daría mal. Por eso el TAC desenrollado tiene
+una guarda extra \nv{i <= 2147483644} (que es $2^{31}-1-3$), como se ve en la sección
+\ref{sec:unroll}.
+
+\subsection{Atributo Persona Ingeniera y el Mundo (PM)}
+
+\paragraph{Pregunta 1.} Identifique los aspectos sociales, económicos, legales, ambientales, de
+seguridad y salud en el análisis y evaluación del impacto ambiental para el desarrollo sostenible
+al resolver problemas complejos de ingeniería, específicamente en la parte de compiladores.
+
+\paragraph{Respuesta.}
+
+\begin{itemize}
+  \item \textbf{Ambiental.} Un compilador que genera menos instrucciones y menos accesos a
+        memoria hace que el procesador trabaje menos. Con \nv{-O2}, en las 15 pruebas obligatorias
+        los ciclos bajaron 22,0\,\% en el RTL, y en el conjunto de 39 programas bajaron 30,3\,\%
+        y los accesos a memoria 61,9\,\%. Menos ciclos y menos accesos significa menos actividad
+        eléctrica y, por lo tanto, menos consumo cuando el programa corre millones de veces. Es
+        un impacto pequeño por programa, pero se multiplica por todos los equipos que ejecutan el
+        código. Hay que aclarar que \textbf{no se midió potencia (vatios)}: solo ciclos e
+        instrucciones, que son indicadores de actividad, no de energía. Afirmar un ahorro
+        energético a partir de ciclos sería extrapolar más allá de lo medido.
+  \item \textbf{Económico.} Menos ciclos es menos tiempo de ejecución y menos costo de operación.
+        Pero también hay un costo: el desenrollado agranda el código (por ejemplo
+        \nv{unroll\_grande} pasa de 912 a 2\,400 bytes), y el tiempo de compilación sube.
+        Se usaron herramientas libres (GCC, Flex, Bison, Icarus), así que el proyecto no tuvo costo de
+        licencias.
+  \item \textbf{Social.} El IDE busca que aprender Nova sea más fácil: sugerencias mientras se
+        escribe, errores subrayados con una explicación en español y arreglos automáticos de los
+        errores más comunes. Los mensajes de error están en español para que los entienda
+        cualquier estudiante del curso.
+  \item \textbf{Legal.} Hay que respetar las licencias de las herramientas (GPL en GCC y Make, la
+        excepción de Bison que permite usar el parser generado, BSD/MIT en otras), citar las
+        fuentes y no copiar código de otros sin atribución. El código del compilador y del IDE
+        es propio del grupo.
+  \item \textbf{Seguridad y salud.} Una optimización incorrecta puede cambiar el resultado de un
+        programa, o hacer que se pierda un aborto de seguridad. Por eso el compilador
+        \textbf{nunca elimina} las comprobaciones de índice fuera de rango (código 134), las
+        divisiones entre cero (136) ni los accesos a la bóveda sin autenticar (137), ni los
+        \textit{stores} ni las llamadas con efectos. Además, el IDE funciona de forma local: el
+        código fuente no se envía a ningún servicio en internet.
+\end{itemize}
+
+\paragraph{Pregunta 2.} Explique la importancia de los aspectos sociales, económicos, legales,
+ambientales, de seguridad y salud en el análisis y evaluación del impacto ambiental para el
+desarrollo sostenible al resolver problemas complejos de ingeniería.
+
+\paragraph{Respuesta.} Es importante porque un problema de ingeniería casi nunca tiene una sola
+aspecto. Si se considera uno solo (por ejemplo, la velocidad del programa) puede
+empeorar otra: un compilador muy agresivo podría producir resultados incorrectos
+(seguridad), que es imposible de usar para un estudiante (social), o que solo funciona con
+herramientas de pago (económico y legal). Mirar todos los aspectos al mismo tiempo evita
+pasar costos a otras personas o a otras etapas del ciclo de vida. También obliga a separar lo
+que se \textit{mide} de lo que solo se \textit{supone}: por ejemplo, que menos ciclos ahorre
+energía es una suposición razonable, pero no una medición.
+
+\paragraph{Pregunta 3.} Explique cómo integrar los aspectos sociales, económicos, legales,
+ambientales, de seguridad y salud en el análisis y evaluación del impacto ambiental para el
+desarrollo sostenible al resolver problemas complejos de ingeniería.
+
+\paragraph{Respuesta.} En este proyecto lo integramos con decisiones concretas:
+
+\begin{enumerate}
+  \item Toda optimización se compara contra \nv{-O0} y solo se acepta si \nv{R6} y la salida de
+        \nv{scribe} son idénticos (seguridad y corrección).
+  \item Se miden ciclos, instrucciones y accesos a memoria como indicadores de actividad, sin
+        convertirlos en vatios ni en CO$_2$ (decir la verdad sobre el ambiente). Una afirmación de ahorro de
+        energía requeriría medir la potencia del hardware.
+  \item Se reporta también lo malo: el código crece con el desenrollado y en algunas pruebas el
+        \nv{IPC} baja (económico y técnico).
+  \item El IDE es local, de código abierto y con mensajes en español (social y legal).
+  \item Se documentan las herramientas, sus versiones y sus licencias, y se citan las referencias
+        (legal).
+\end{enumerate}
+
+\section{Diseño del programa}
+
+\subsection{Diagrama de arquitectura}
+
+La figura \ref{fig:arq} muestra cómo está organizado el sistema completo. El compilador es una
+cadena de fases: la salida de cada fase es la entrada de la siguiente. El IDE usa el mismo
+núcleo en C que el compilador, así que ve exactamente los mismos errores y el mismo código
+intermedio. Al final, el ejecutable se carga en las memorias del procesador CERBERO.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.7cm,
+  caja/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,minimum height=1.1cm,minimum width=2.5cm,fill=azulc},
+  opt/.style={caja,fill=verdec},
+  hw/.style={caja,fill=naranjac},
+  ide/.style={caja,fill=grisc},
+  flecha/.style={-{Stealth[length=2mm]},thick}]
+% Fila 1
+\node[caja,fill=white] (fuente) {Programa\\fuente \texttt{.nv}};
+\node[caja,right=of fuente] (lex) {\textbf{Fase 1}\\Analizador léxico\\(Flex)};
+\node[caja,right=of lex] (sint) {\textbf{Fase 2}\\Analizador sintáctico\\(Bison) + AST\\+ enlace de archivos};
+\node[caja,right=of sint] (sem) {\textbf{Fase 3}\\Análisis semántico\\+ tabla de símbolos};
+% Fila 2
+\node[caja,below=1.1cm of fuente] (tac) {\textbf{Fase 4a}\\Generador de TAC\\(código de tres\\direcciones)};
+\node[opt,right=of tac,minimum width=4.6cm] (optim) {\textbf{Fase 6}\\Optimizador sobre el TAC\\CFG $\cdot$ vivacidad $\cdot$ DCE $\cdot$ propagación\\unrolling $\cdot$ renombramiento $\cdot$ promoción};
+\node[caja,right=of optim,minimum width=3.2cm] (back) {\textbf{Fase 4b}\\Backend VLIW\\asignación de registros\\+ \textit{spilling}\\+ calendarización};
+% Fila 3
+\node[ide,below=1.1cm of tac] (ide) {\textbf{IDE}\\editor web +\\\texttt{servidor.py}};
+\node[hw,right=of ide,minimum width=4.6cm] (cerb) {\textbf{Procesador CERBERO (CE4301)}\\VLIW de 5 ranuras\\caché L1-D y L2\\contadores de rendimiento};
+\node[caja,fill=white,right=of cerb,minimum width=3.2cm] (bin) {Ejecutable\\\texttt{.nvx} / \texttt{.asm}};
+% Flechas
+\draw[flecha] (fuente) -- (lex);
+\draw[flecha] (lex) -- (sint);
+\draw[flecha] (sint) -- (sem);
+\draw[flecha] (sem.south) -- ++(0,-0.55) -| ($(fuente.south)+(0,-0.55)$) -- (tac.north);
+\draw[flecha] (tac) -- (optim);
+\draw[flecha] (optim) -- (back);
+\draw[flecha] (back.south) -- (bin.north);
+\draw[flecha] (bin) -- (cerb);
+\draw[flecha,dashed] (ide.north) -- (tac.south) node[midway,right,font=\tiny]{llama a \texttt{novac}};
+\draw[flecha,dashed,<->] (ide.east) -- (cerb.west) node[midway,above,font=\tiny]{ejecuta};
+\end{tikzpicture}}
+\caption{Arquitectura del compilador Nova y su relación con el IDE y el procesador CERBERO.}
+\label{fig:arq}
+\end{figure}
+
+Las flechas punteadas muestran lo que usa el IDE: llama al compilador para obtener diagnósticos,
+TAC y métricas, y ejecuta el binario en el RTL para mostrar ciclos y el valor de \nv{R6}.
+
+\subsection{Diagrama de funcionalidades}
+
+La figura \ref{fig:casos} muestra, como diagrama de casos de uso, qué puede hacer cada tipo de
+usuario con el sistema.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  uc/.style={draw,ellipse,align=center,font=\scriptsize,minimum width=4.6cm,minimum height=1.0cm,fill=azulc},
+  linea/.style={thick}]
+\draw[rounded corners,fill=grisc!40] (2.2,-10.4) rectangle (14.8,1.0);
+\node[font=\small\bfseries] at (8.5,0.6) {Compilador Nova y su IDE};
+% actor 1 (izquierda)
+\draw (0.8,-3.7) circle (0.22);
+\draw (0.8,-3.92)--(0.8,-4.7) (0.3,-4.3)--(1.3,-4.3) (0.8,-4.7)--(0.4,-5.4) (0.8,-4.7)--(1.2,-5.4);
+\node[font=\scriptsize,align=center] (a1) at (0.8,-6.1) {Programador/a};
+% actor 2 (derecha)
+\draw (16.4,-6.7) circle (0.22);
+\draw (16.4,-6.92)--(16.4,-7.7) (15.9,-7.3)--(16.9,-7.3) (16.4,-7.7)--(16.0,-8.4) (16.4,-7.7)--(16.8,-8.4);
+\node[font=\scriptsize,align=center] (a2) at (16.4,-9.0) {Evaluador/a\\o probador/a};
+% casos de uso, columna izquierda
+\node[uc] (u1) at (5.0,-0.6) {Escribir código con sugerencias};
+\node[uc] (u2) at (5.0,-2.0) {Ver errores marcados\\y arreglos automáticos};
+\node[uc] (u3) at (5.0,-3.4) {Detectar clones Tipo I, II y III};
+\node[uc] (u5) at (5.0,-4.8) {Ver TAC, bloques y vivacidad};
+\node[uc] (u6) at (5.0,-6.2) {Ver calendario VLIW\\y asignación de registros};
+\node[uc] (u7) at (5.0,-7.6) {Comparar métricas\\antes y después};
+\node[uc] (u4) at (5.0,-9.0) {Compilar con \texttt{-O0}, \texttt{-O1}, \texttt{-O2}};
+% columna derecha
+\node[uc] (u8) at (11.6,-6.2) {Ejecutar en el RTL\\(R6, scribe, ciclos)};
+\node[uc] (u9) at (11.6,-7.8) {Correr baterías de pruebas};
+\node[uc] (u10) at (11.6,-3.6) {Medir niveles de optimización\\contra la caché};
+\foreach \u in {u1,u2,u3,u5,u6,u7,u4} \draw[linea] (1.0,-4.4) -- (\u.west);
+\foreach \u in {u8,u9,u10} \draw[linea] (16.3,-7.6) -- (\u.east);
+\draw[dashed,-{Stealth}] (u8.south west) -- (u4.north east) node[midway,above right,font=\scriptsize]{<<usa>>};
+\draw[dashed,-{Stealth}] (u10.south) -- (u8.north) node[midway,right,font=\scriptsize]{<<usa>>};
+\end{tikzpicture}}
+\caption{Diagrama de funcionalidades (casos de uso).}
+\label{fig:casos}
+\end{figure}
+
+\subsection{Diagrama UML de clases}
+
+El compilador está escrito en C, así que no tiene clases como tal. Las estructuras
+(\nv{struct}) cumplen ese papel. La figura \ref{fig:clases} muestra las estructuras de datos más
+importantes con sus relaciones.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  clase/.style={draw,rectangle split,rectangle split parts=2,font=\scriptsize,fill=azulc,align=left,minimum width=3.6cm},
+  rel/.style={-{Stealth[open]},thick},
+  agr/.style={{Diamond[open,length=3mm]}-,thick}]
+\node[clase] (tlist) at (0,0) {\textbf{TACList}\nodepart{second}head, tail : TACInst*\\cadenas : TACCadena*\\simbolos : TACSimbolo*};
+\node[clase] (tinst) at (6.2,0) {\textbf{TACInst}\nodepart{second}op : TACOp\\result, arg1, arg2 : char*\\valor : long\\aux, linea, columna : int\\next : TACInst*};
+\node[clase] (blo) at (6.2,-4.6) {\textbf{Bloque}\nodepart{second}id, n\_inst : int\\primera, ultima : TACInst*\\etiqueta : char*\\fin : FinBloque\\sucesores[], predecesores[]\\alcanzable, profundidad\_ciclo};
+\node[clase] (gfun) at (0,-4.6) {\textbf{GrafoFuncion}\nodepart{second}nombre : char*\\bloques : Bloque*\\n\_bloques, n\_aristas\\n\_inalcanzables : int};
+\node[clase] (gflu) at (-6.0,-4.6) {\textbf{GrafoFlujo}\nodepart{second}funciones : GrafoFuncion*\\n\_funciones : int};
+\node[clase] (sym) at (-6.0,0) {\textbf{Symbol}\nodepart{second}name : char*\\kind, type : enum\\offset, size\_bytes : int\\is\_global, is\_used : bool\\params : Parameter*\\es\_cauda : bool};
+\node[clase] (scope) at (-6.0,3.6) {\textbf{Scope}\nodepart{second}level : int\\symbols : Symbol*\\hash\_buckets : Symbol**\\parent : Scope*};
+\draw[agr] (tlist) -- node[above,font=\tiny]{1} node[below,font=\tiny]{*} (tinst);
+\draw[rel] (blo) -- node[right,font=\tiny]{primera / ultima} (tinst);
+\draw[agr] (gfun) -- node[above,font=\tiny]{1} node[below,font=\tiny]{*} (blo);
+\draw[agr] (gflu) -- node[above,font=\tiny]{1} node[below,font=\tiny]{*} (gfun);
+\draw[agr] (scope) -- node[left,font=\tiny]{1} node[right,font=\tiny]{*} (sym);
+\draw[rel] (scope.north east) to[out=60,in=0,looseness=6] node[right,font=\tiny]{parent} (scope.east);
+\draw[rel,dashed] (gflu.north east) -- node[above,font=\tiny,sloped]{se construye desde} (tlist.south west);
+\end{tikzpicture}}
+\caption{Diagrama UML de clases (estructuras principales).}
+\label{fig:clases}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Symbol / Scope:} la tabla de símbolos es una pila de ámbitos. Cada ámbito tiene
+        una tabla hash (\nv{hash\_buckets}) para buscar por nombre en tiempo casi constante y una
+        lista que conserva el orden de declaración.
+  \item \textbf{TACInst / TACList:} el TAC es una lista enlazada de instrucciones. Cada una tiene
+        a lo sumo un destino y dos operandos.
+  \item \textbf{Bloque / GrafoFuncion / GrafoFlujo:} el CFG se construye recorriendo el TAC; cada
+        bloque guarda cuál es su primera y su última instrucción (no copia instrucciones).
+\end{itemize}
+
+\subsection{Diagrama UML de secuencia: compilar desde el IDE}
+
+La figura \ref{fig:sec} muestra qué pasa cuando alguien pulsa \textit{Compilar} en el IDE y luego
+\textit{Ejecutar RTL}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  vida/.style={dashed,gray},
+  caja/.style={draw,fill=azulc,font=\scriptsize,align=center,minimum width=2.4cm,minimum height=0.7cm},
+  msg/.style={-{Stealth},thick},
+  ret/.style={-{Stealth},thick,dashed},
+  txt/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[caja] (p) at (0,0) {Programador/a};
+\node[caja] (w) at (3.0,0) {Editor web};
+\node[caja] (s) at (6.0,0) {\texttt{servidor.py}};
+\node[caja] (n) at (9.0,0) {\texttt{novac}};
+\node[caja,fill=naranjac] (r) at (12.0,0) {RTL CERBERO};
+\foreach \x in {0,3.0,6.0,9.0,12.0} \draw[vida] (\x,-0.4)--(\x,-9.2);
+\draw[msg] (0,-1.0) -- node[txt]{elige nivel y pulsa Compilar} (3.0,-1.0);
+\draw[msg] (3.0,-1.8) -- node[txt]{petición HTTP/JSON} (6.0,-1.8);
+\draw[msg] (6.0,-2.6) -- node[txt]{ejecuta con el nivel elegido} (9.0,-2.6);
+\draw[msg] (9.0,-3.3) to[out=0,in=0,looseness=2.5] node[txt,right]{fases 1 a 6} (9.0,-3.9);
+\draw[ret] (9.0,-4.6) -- node[txt]{diagnósticos, TAC, métricas} (6.0,-4.6);
+\draw[ret] (6.0,-5.2) -- node[txt]{JSON} (3.0,-5.2);
+\draw[ret] (3.0,-5.8) -- node[txt]{paneles y tablas} (0,-5.8);
+\draw[msg] (0,-6.4) -- node[txt]{pulsa Ejecutar RTL} (3.0,-6.4);
+\draw[msg] (3.0,-7.0) -- (6.0,-7.0);
+\draw[msg] (6.0,-7.6) -- node[txt]{binarios -O0 y nivel elegido} (12.0,-7.6);
+\draw[ret] (12.0,-8.2) -- node[txt]{R6, scribe, ciclos} (6.0,-8.2);
+\draw[ret] (6.0,-8.8) -- node[txt]{compara R6 y scribe; calcula IPC} (0,-8.8);
+\end{tikzpicture}}
+\caption{Diagrama UML de secuencia del flujo del IDE.}
+\label{fig:sec}
+\end{figure}
+
+El servidor solo muestra la comparación entre \nv{-O0} y el nivel elegido si el valor de
+\nv{R6} y la salida de \nv{scribe} son iguales en los dos binarios. Si no lo son, avisa que la
+optimización cambió el resultado.
+
+\subsection{Fases del análisis (parser y tabla de símbolos)}
+\label{sec:fases}
+
+Las primeras tres fases vienen del Proyecto I y en este proyecto se corrigieron y se ampliaron.
+
+\begin{itemize}
+  \item \textbf{Léxico (\nv{nova.l}).} Reconoce más de 60 tipos de token (palabras reservadas en latín,
+        operadores, delimitadores, literales). Usa la regla del ``coincidencia más larga'': ante \nv{>=}
+        produce un solo token y no dos. Los errores tienen código \nv{E1xx}.
+  \item \textbf{Sintáctico (\nv{nova.y}).} Gramática LALR(1) en Bison que construye el AST. Los
+        errores son \nv{E2xx}; por ejemplo \nv{E202} es un \nv{;} que falta y \nv{E203} una llave
+        sin cerrar. El IDE usa estos códigos para saber cómo arreglar el error.
+  \item \textbf{Enlace entre archivos (\nv{enlace.c}).} Resuelve \nv{importa}. Respeta
+        \nv{privatum}: un símbolo privado de otro módulo no se puede usar (error \nv{E403}).
+  \item \textbf{Semántico (\nv{semantic.c}, \nv{symtab.c}).} Revisa tipos, ámbitos, llamadas y
+        rangos de arreglos. Los errores son \nv{E3xx} y las advertencias \nv{W0xx} (por ejemplo
+        \nv{W001}: variable declarada y nunca usada).
+\end{itemize}
+
+\paragraph{Correcciones y mejoras sobre el Proyecto I.} Esto fue lo que se cambió:
+
+\begin{itemize}
+  \item La \textbf{tabla de símbolos} ahora es una pila de ámbitos y cada ámbito tiene una
+        \textbf{tabla hash}, así que buscar un nombre es casi tiempo constante en vez de
+        recorrer una lista. La lista se conserva solo para mantener el orden de declaración.
+  \item Cada símbolo guarda su línea y su columna de declaración. Con eso el IDE puede mostrar
+        dónde se declaró cada nombre.
+  \item El enlazador se separó del parser en su propia unidad (\nv{enlace.c}). Así el IDE puede
+        analizar un archivo sin tener que enlazar todo.
+  \item Los diagnósticos tienen un \textbf{modo captura}: en vez de imprimirse en la terminal se
+        guardan en una lista, y el IDE los convierte en subrayados.
+  \item Las llamadas con argumentos que son expresiones (por ejemplo \nv{f(g(x), a \% b)}) se
+        generan correctamente. Hubo un error en el que los argumentos de una llamada anidada o de
+        \nv{/} y \nv{\%} se pisaban entre sí; se corrigió evaluando primero todos los argumentos y
+        después colocándolos en sus posiciones.
+  \item Se agregó la anotación \nv{@cauda} para llamadas recursivas de cola, que el análisis
+        semántico verifica.
+\end{itemize}
+
+\subsection{Representación intermedia: código de tres direcciones}
+\label{sec:tac}
+
+La IR del compilador es un \textbf{código de tres direcciones (TAC)} en forma de lista enlazada
+(\nv{TACList} de \nv{TACInst}, figura \ref{fig:clases}). Cada instrucción tiene un operador, un
+destino y a lo sumo dos operandos. Se eligió TAC porque es independiente de CERBERO, es fácil de
+recorrer para el análisis de flujo de datos y es fácil de reescribir para las optimizaciones.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{3.7cm}p{4.8cm}p{5.5cm}}
+\toprule
+\textbf{Grupo} & \textbf{Instrucciones TAC} & \textbf{Forma} \\
+\midrule
+Aritmética y bits & \nv{ADD SUB MUL DIV MOD AND OR XOR SHL SHR USHR} & \nv{t3 = a + b} \\
+Comparaciones & \nv{EQ NE LT LE GT GE} & \nv{t4 = i < n} (resultado 0 o 1) \\
+Unarias & \nv{NEG BITNOT NOT} & \nv{t5 = -a} \\
+Movimiento de datos & \nv{ASSIGN CONST STR} & \nv{x = t1}, \nv{t0 = \#5} \\
+Arreglos & \nv{LOAD STORE ADDR LEN CHECK} & \nv{t6 = v[i]}, \nv{v[i] = t7}, \nv{check i, n} \\
+Control de flujo & \nv{LABEL GOTO IF\_FALSE IF\_TRUE} & \nv{L1:}, \nv{ifFalse t3 goto L2} \\
+Funciones & \nv{FUNC\_BEGIN PARAM CALL TAILCALL RET\_VAL} & \nv{param t1}, \nv{t2 = call f, 1}, \nv{ret t2} \\
+Bóveda y cripto & \nv{AUTHW VAULT\_LOGIN KSETW FEISTEL} & instrucciones de la unidad criptográfica \\
+\bottomrule
+\end{tabular}
+\caption{Repertorio de la IR de tres direcciones.}
+\end{table}
+
+\paragraph{Bandera para ver la IR.} Con \nv{--ir} el compilador imprime el TAC. Con \nv{-O1} o \nv{-O2} muestra el TAC ya optimizado.
+Este es el TAC de \nv{unroll\_constante.nv}, un lazo \nv{per} que suma de 0 a 4:
+
+\begin{lstlisting}
+functio principale() -> integer {
+    varia suma : integer = 0;
+    per (varia i : integer = 0; i < 5; i += 1) {  suma += i;  }
+    redde suma;
+}
+\end{lstlisting}
+
+\begin{lstlisting}
+$ ./novac --ir -O0 unroll_constante.nv
+functio principale:
+    t0 = #0
+    suma = t0
+    t1 = #0
+    i = t1
+L0:
+    t2 = #5
+    t3 = i < t2
+    ifFalse t3 goto L2
+    t4 = suma + i
+    suma = t4
+L1:
+    t5 = #1
+    t6 = i + t5
+    i = t6
+    goto L0
+L2:
+    ret suma
+fin principale
+\end{lstlisting}
+
+Las variables con nombre (\nv{suma}, \nv{i}) viven en la pila; los \nv{tN} son temporales que el
+backend asignará a registros. Esta separación es la que permite que las optimizaciones trabajen
+con temporales sin tocar las reglas del lenguaje.
+
+\subsection{Bloques básicos y grafo de flujo de control}
+\label{sec:cfg}
+
+El CFG se construye en \nv{fase6\_optimizacion/bloques.c} con el algoritmo de líderes, en dos
+pasadas sobre el TAC de cada función.
+
+\begin{enumerate}
+  \item \textbf{Marcar líderes.} Una instrucción es líder si (a) es la primera de la función,
+        (b) tiene una etiqueta (puede ser destino de un salto) o (c) viene justo después de un
+        salto, un retorno o un \nv{halt}.
+  \item \textbf{Delimitar.} Cada líder abre un bloque que llega hasta la instrucción anterior al
+        siguiente líder.
+\end{enumerate}
+
+Después se agregan las aristas: salto incondicional (una arista), salto condicional (dos aristas)
+o caída al bloque siguiente. Las aristas que vuelven a un bloque anterior son \textit{aristas de
+retorno} y marcan los lazos. También se calcula qué bloques son alcanzables desde la entrada y la
+profundidad de lazo de cada bloque. Se ve con la bandera \nv{--bloques}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  b/.style={draw,rounded corners=2pt,font=\scriptsize,align=left,fill=azulc,minimum width=3.4cm},
+  f/.style={-{Stealth},thick}]
+\node[b] (b0) at (0,0) {\textbf{B0} (entrada)\\ \texttt{t0 = \#0; suma = t0}\\ \texttt{t1 = \#0; i = t1}};
+\node[b,fill=verdec] (b1) at (0,-2.0) {\textbf{B1} (\texttt{L0}) lazo nivel 1\\ \texttt{t2 = \#5; t3 = i < t2}\\ \texttt{ifFalse t3 goto L2}};
+\node[b,fill=verdec] (b2) at (-3.0,-4.2) {\textbf{B2} lazo nivel 1\\ \texttt{t4 = suma + i}\\ \texttt{suma = t4}};
+\node[b,fill=verdec] (b3) at (-3.0,-6.0) {\textbf{B3} (\texttt{L1}) lazo nivel 1\\ \texttt{t5 = \#1; t6 = i + t5}\\ \texttt{i = t6; goto L0}};
+\node[b] (b4) at (3.0,-4.2) {\textbf{B4} (\texttt{L2})\\ \texttt{ret suma}};
+\draw[f] (b0) -- (b1);
+\draw[f] (b1) -- node[left,font=\tiny]{cond. verdadera} (b2);
+\draw[f] (b1) -- node[right,font=\tiny]{cond. falsa} (b4);
+\draw[f] (b2) -- (b3);
+\draw[f,red!70!black] (b3.west) -- ++(-0.6,0) |- node[near start,left,font=\tiny,text=red!70!black]{arista de retorno} (b1.west);
+\end{tikzpicture}
+\caption{CFG de \nv{unroll\_constante.nv}. El lazo (en verde) tiene una arista de retorno de B3 a B1.}
+\end{figure}
+
+El CFG se usa para encontrar los lazos (desenrollado), para saber qué código es inalcanzable
+(DCE) y para calcular la vivacidad.
+
+\subsection{Análisis de vivacidad}
+\label{sec:vivacidad}
+
+Para cada bloque se calculan cuatro conjuntos (bandera \nv{--vivacidad}):
+
+\begin{itemize}
+  \item \textbf{USO:} lo que el bloque lee antes de escribirlo.
+  \item \textbf{DEF:} lo que el bloque escribe.
+  \item \textbf{VIVO\_ENT} y \textbf{VIVO\_SAL}: lo que está vivo al entrar y al salir.
+\end{itemize}
+
+Las ecuaciones son las de la sección \textit{CI} y se resuelven con el algoritmo iterativo hacia
+atrás: se recorren los bloques en orden inverso y se repite hasta que ningún conjunto cambia. Es
+un punto fijo porque cada pasada solo puede agregar elementos y el conjunto de nombres es finito.
+Para que el análisis arranque hace falta una \textit{condición inicial}: al salir de un
+bloque que retorna, el marco de la función desaparece, así que no queda vivo ningún local ni
+ningún temporal. Lo único que sobrevive son los nombres globales y los que escapan por dirección
+(\nv{\&}), porque alguien más puede leerlos. Este es un fragmento real de la salida:
+
+\begin{lstlisting}
+$ ./novac --vivacidad dce_efectos_scribe.nv
+functio informar: 3 nombres, punto fijo en 2 pasadas
+  B0   USO: valor      DEF: t0, t1      VIVO_ENT: valor      VIVO_SAL: -
+functio principale: 14 nombres, punto fijo en 1 pasada
+  B0   USO: -   DEF: t2, muerto, t3, t4, derivado_muerto, t5, ...
+\end{lstlisting}
+
+\section{Optimizaciones del compilador}
+\label{sec:opt}
+
+\subsection{Niveles de optimización}
+
+El compilador tiene tres niveles, que se piden con \nv{-O0}, \nv{-O1} y \nv{-O2}. Para aislar una
+transformación no hay una bandera por pasada: lo que hay es \nv{--unroll=N}, que fija el factor de
+desenrollado (incluido \nv{--unroll=1}, que lo desactiva), y las banderas de inspección
+\nv{--ir}, \nv{--bloques}, \nv{--vivacidad}, \nv{--asignacion}, \nv{--calendario} y
+\nv{--metricas}, que muestran el efecto de cada fase sobre el mismo programa.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{11.5cm}}
+\toprule
+\textbf{Nivel} & \textbf{Qué hace} \\
+\midrule
+\nv{-O0} & No transforma el TAC. El backend igual calendariza en orden para respetar el ISA. \\
+\nv{-O1} & Solo eliminación de código muerto (DCE). \\
+\nv{-O2} & Todo lo de \nv{-O1}, más propagación y plegado de constantes, reducción de fuerza,
+           \textit{loop unrolling}, promoción de variables a registros, renombramiento WAW/WAR,
+           asignación de registros con \textit{spilling} y reordenamiento seguro. \\
+\bottomrule
+\end{tabular}
+\caption{Niveles de optimización.}
+\end{table}
+
+El orden de las pasadas en \nv{-O2} es: \textit{loop unrolling} $\to$ renombramiento $\to$
+propagación y plegado junto con DCE (se repiten hasta que no cambia nada) $\to$ promoción de
+variables $\to$ asignación de registros y calendarización en el backend. Como la heurística puede equivocarse, en \nv{-O2} el backend simula
+las cuatro combinaciones de (asignación de registros sí/no) $\times$ (reordenamiento sí/no) y se
+queda con la que tiene menos ciclos estimados.
+
+Todas las optimizaciones siguen una regla: \textbf{no cambiar lo que el programa muestra o devuelve}. Eso
+es el valor de retorno en \nv{R6}, la salida de \nv{scribe}, las escrituras a memoria y los
+códigos de aborto 134 (índice fuera de rango), 136 (división entre cero) y 137 (bóveda sin
+autenticar).
+
+%----------------------------------------------------------------------
+\subsection{Eliminación de código muerto (DCE)}
+
+\regla{Regla}
+Se eliminan los bloques que no se pueden alcanzar y las instrucciones cuyo resultado no está
+vivo, siempre que la instrucción no tenga efectos que se puedan ver desde afuera.
+
+\regla{Precondiciones}
+\begin{itemize}
+  \item Un bloque es inalcanzable solo si el CFG no tiene un camino desde la entrada.
+  \item Una definición se puede borrar solo si su destino no está vivo \textbf{y} la operación es
+        pura.
+  \item Nunca se borran: \nv{STORE}, \nv{CHECK}, \nv{DIV}, \nv{MOD}, llamadas, retornos, saltos ni
+        operaciones de la bóveda (pueden abortar o escribir). De una llamada con resultado
+        ignorado se borra solo el destino, no la llamada.
+  \item Los globales y lo que escapa por \nv{\&} se consideran siempre vivos.
+\end{itemize}
+
+\regla{Transformación}
+Se calcula la vivacidad (sección \ref{sec:vivacidad}). Se marcan como ``raíces'' las instrucciones
+con efectos y se sigue hacia atrás a sus operandos. Lo que no se marca se borra. Como al borrar
+algo pueden quedar muertos otros valores que solo lo alimentaban, se repite hasta que nada cambia.
+
+\regla{Ejemplo real (\nv{dce\_ciclo\_con\_efecto.nv})}
+\begin{lstlisting}
+varia muerto : integer = 40;
+varia derivado_muerto : integer = muerto + 2;
+varia resultado_ignorado : integer = informar(12);   // informar llama a scribe
+varia resultado_vivo : integer = informar(3);
+scribe(7);
+redde resultado_vivo - 4;
+\end{lstlisting}
+
+TAC de \nv{principale} antes (-O0, a la izquierda) y después (-O1, a la derecha):
+
+\begin{lstlisting}
+-O0                                   -O1
+t2 = #40                              t5 = #12
+muerto = t2                           param t5 (posicion 1)
+t3 = #2                               call informar, 1        <- se queda la llamada
+t4 = muerto + t3                      t7 = #3
+derivado_muerto = t4                  param t7 (posicion 1)
+t5 = #12                              t8 = call informar, 1
+param t5 (posicion 1)                 resultado_vivo = t8
+t6 = call informar, 1                 t9 = #7
+resultado_ignorado = t6               param t9 (posicion 1)
+t7 = #3                               call __scribe_int, 1
+...                                   t10 = #4 ;  t11 = resultado_vivo - t10 ;  ret t11
+\end{lstlisting}
+
+Desaparecen \nv{muerto} y \nv{derivado\_muerto} (en cadena), y de la primera llamada solo se quita
+el destino. El compilador lo avisa con \nv{W010}. Al ejecutarlo en el RTL, la salida de
+\nv{scribe} sigue siendo \nv{12, 3, 7}.
+
+\regla{Pruebas}
+\nv{dce\_ciclo\_scribe.nv}, \nv{dce\_ciclo\_con\_efecto.nv} y \nv{llamadas\_scribe.nv} (código muerto
+mezclado con llamadas con efectos), más \nv{dce\_ciclo\_con\_efecto}, \nv{dce\_ciclo\_finito} y
+\nv{dce\_ciclo\_resultado\_usado}.
+
+%----------------------------------------------------------------------
+\subsection{Propagación, plegado de constantes y reducción de fuerza}
+
+Estas pasadas son un extra, pero hacen que el
+DCE y el unrolling rindan mucho más.
+
+\regla{Regla}
+Si un valor es una copia o una constante conocida, se sustituye su uso por el valor. Si todos los
+operandos de una operación son constantes, se calcula el resultado al compilar. Una
+multiplicación por una potencia de dos se cambia por un desplazamiento.
+
+\regla{Precondiciones}
+La información se maneja dentro de un bloque básico y se borra al llegar a una etiqueta, un
+salto, una llamada, una escritura a memoria o una dirección que escapa. \nv{DIV} y \nv{MOD} no se
+calculan (para no perder el aborto por divisor cero). Los desplazamientos solo se calculan si la
+cuenta está entre 0 y 31. La multiplicación solo se reduce si la constante es $2^k$ con
+$1 \le k \le 30$.
+
+\regla{Transformación y ejemplo}
+\begin{lstlisting}
+t0 = #5                  t0 = #5
+t1 = t0           -->    t2 = #8        (5 + 3 plegado en tiempo de compilación)
+t2 = t1 + #3
+t0 = x * #8       -->    t1 = #3 ;  t0 = x << t1        (reduccion de fuerza)
+\end{lstlisting}
+El cálculo se hace con aritmética de 32 bits, igual que en el procesador.
+
+%----------------------------------------------------------------------
+\subsection{Desenrollado de lazos (\textit{loop unrolling})}
+\label{sec:unroll}
+
+\regla{Regla}
+Se copia el cuerpo de un lazo varias veces para ejecutar menos saltos y menos comparaciones por
+iteración. El factor es configurable (\nv{--unroll=N}, con $N$ de 1 a 64) y el desenrollado
+puede ser parcial o total.
+
+\regla{Precondiciones}
+\begin{itemize}
+  \item El lazo se reconoce en el CFG: un bloque cuyo salto vuelve a un encabezado anterior. El
+        encabezado tiene que ser un bloque con etiqueta y salida condicional.
+  \item No se transforma si entra control desde afuera a un bloque interno, ni si hay más de una
+        arista de retorno al mismo encabezado.
+  \item El tramo resultante debe caber en el alcance de salto corto (se estima 7 \textit{bundles}
+        por instrucción TAC y se limita a 480) y en la memoria de instrucciones (2048
+        \textit{bundles}). Si no cabe, el lazo queda igual.
+  \item El desenrollado total solo se hace si se puede probar que el número de iteraciones es
+        una constante de 8 o menos.
+\end{itemize}
+
+\regla{Regla práctica}
+Sin \nv{--unroll=N} el compilador prueba los factores 2, 4, 8 y 16 y elige el de mayor ganancia
+estimada, siempre que sea mayor que cero. La ganancia se calcula así:
+\[
+\text{ganancia} = \text{saltos y comparaciones ahorrados} - \text{guardas} - \text{crecimiento del código} - \text{costo del resto}.
+\]
+El \textit{resto} es el código para las iteraciones que sobran cuando el número de vueltas no es
+múltiplo del factor.
+
+\regla{Transformación y ejemplos reales}
+\textbf{Caso 1: $N$ constante} (\nv{unroll\_constante.nv}, 5 vueltas). El compilador desenrolla
+todo el lazo, la propagación calcula las sumas y el DCE borra el resto. El TAC queda en solo dos instrucciones:
+
+\begin{lstlisting}
+$ ./novac --ir -O2 unroll_constante.nv
+functio principale:
+    t27 = #10
+    ret t27
+\end{lstlisting}
+
+En el RTL el programa pasa de 282 a 16 ciclos y de 100 a 6 instrucciones ejecutadas, con el mismo
+resultado (10).
+
+\medskip
+\textbf{Caso 2: $N$ variable pequeña} (\nv{unroll\_variable\_pequena.nv}, el límite viene de una
+función). Con \nv{--unroll=4} el compilador genera un lazo principal con cuatro copias del
+cuerpo y un lazo de resto para las iteraciones que sobran:
+
+\begin{lstlisting}
+t12 = #3                  ; i + 3
+t14 = #2147483644         ; guarda contra desbordamiento (INT_MAX - 3)
+L0:
+    t13 = t34 + t12
+    t15 = t34 <= t14       ; evita que i+3 se desborde
+    ifFalse t15 goto L3
+    t4 = t13 < t36         ; i + 3 < limite ?
+    ifFalse t4 goto L3     ; si no caben 4 vueltas, pasa al resto
+    ... cuatro copias del cuerpo (suma += i, i+1, i+2, i+3) ...
+    t34 = t24              ; i = i + 4
+    goto L0
+L3:                        ; lazo de resto, una vuelta a la vez
+    t8 = t34 < t36
+    ifFalse t8 goto L2
+    ...
+\end{lstlisting}
+
+Si el límite es 7, se ejecuta un grupo de 4 y luego 3 vueltas del resto: no se redondea ni se
+ejecutan vueltas de más. El resultado es 21, igual que sin desenrollar.
+
+\medskip
+\textbf{Caso 3: $N$ grande} (\nv{unroll\_grande.nv}, 101 vueltas): la suma de Gauss, 5050. Es demasiado
+grande para desenrollar por completo, así que el compilador desenrolla de forma parcial. En el RTL
+baja de 4\,460 a 3\,647 ciclos.
+
+Aquí conviene ser franco, porque la heurística \textbf{no} eligió bien:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+ & \nv{-O0} & \nv{-O2} (heurística) & \nv{--unroll=4} & \nv{--unroll=8} \\
+\midrule
+\textbf{Ciclos RTL} & 4\,460 & 3\,647 & 1\,841 & \textbf{1\,331} \\
+\textbf{Bundles emitidos} & --- & 103 & --- & 159 \\
+\bottomrule
+\end{tabular}
+\caption{\nv{unroll\_grande.nv}: un factor puesto a mano gana por mucho.}
+\end{table}
+
+Pedir \nv{--unroll=8} da \textbf{1\,331 ciclos contra los 3\,647} que escoge la heurística: casi
+2.7 veces más rápido. La heurística emitió 103 bundles y la versión con factor 8 emite 159, así
+que lo que pasó es que fue conservadora con el crecimiento del código y pagó el triple en tiempo.
+Su modelo de costo pesa el tamaño más de lo que debería para un lazo con este número de vueltas.
+Se reporta porque es una limitación real y medida, no un detalle de presentación.
+
+\medskip
+\textbf{Efecto del factor en el RTL.} Con el programa \nv{unroll\_variable\_400.nv} (400 vueltas)
+se midieron los ciclos reales en el procesador con caché para cada factor:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Factor} & 1 & 2 & 4 & 8 & 16 & heurística \\
+\midrule
+\textbf{Ciclos RTL} & 16\,114 & 14\,314 & 6\,750 & \textbf{4\,250} & 16\,114 & \textbf{4\,250} \\
+\bottomrule
+\end{tabular}
+\caption{Ciclos del RTL según el factor de unrolling (400 iteraciones, resultado
+79\,800 correcto en todos). En \nv{-O0} el mismo programa toma 15\,714 ciclos.}
+\end{table}
+
+Hay dos cosas que leer en esa fila, y ninguna es «más factor, menos ciclos».
+
+\textbf{La heurística acertó.} Eligió 8, que es el mejor de los factores probados: 4\,250 ciclos,
+\textbf{3.8 veces} más rápido que sin desenrollar. Contrasta con \nv{unroll\_grande} de la página
+anterior, donde se quedó corta; el modelo de costo funciona bien cuando el lazo tiene muchas
+vueltas y le cuesta decidir cuando son pocas.
+
+\textbf{El factor 16 no mejora: se rechaza.} Da exactamente los mismos 16\,114 ciclos que el
+factor 1, y la razón se ve en los contadores:
+
+\begin{lstlisting}
+$ ./novac --metricas -O2 --unroll=8  ... | grep "bucles desenrollados"
+  bucles desenrollados:               1
+$ ./novac --metricas -O2 --unroll=16 ... | grep "bucles desenrollados"
+  bucles desenrollados:               0
+\end{lstlisting}
+
+Con factor 16 el cuerpo desplegado no cumple las precondiciones de tamaño, así que el compilador
+\textbf{no desenrolla} y emite la versión original (89 bundles contra los 181 del factor 8). Esto
+es deliberado y es lo correcto: \nv{--unroll=N} es una petición, no una orden. El compilador solo
+desenrolla si la ganancia estimada es positiva y si el resultado cabe en el alcance de los saltos
+y en la memoria de instrucciones. Preferir código correcto y lento sobre código roto y rápido es
+la decisión que corresponde, pero conviene saber que un factor pedido puede quedar sin aplicarse y
+que el síntoma es, justamente, que los ciclos no cambian.
+
+%----------------------------------------------------------------------
+\subsection{Renombramiento de registros (WAW y WAR)}
+
+\regla{Regla}
+Si una variable se escribe otra vez antes de que termine su uso anterior, la segunda escritura
+recibe un temporal nuevo. Así se eliminan dependencias falsas WAW y WAR que impiden mover
+instrucciones.
+
+\regla{Precondiciones}
+Solo escalares locales, dentro de un mismo bloque básico. La pasada no cruza etiquetas, saltos ni
+llamadas, y excluye parámetros, arreglos, globales y variables cuya dirección escapa. Si el valor
+tiene que sobrevivir al final del bloque, se conserva la definición original o se agrega una copia.
+
+\regla{Transformación y ejemplo real (\nv{renombramiento\_waw.nv})}
+\begin{lstlisting}
+varia t : integer = a * b;       // t se define
+varia r1 : integer = t + 1;
+t = c * d;                       // WAW: se vuelve a escribir t
+varia r2 : integer = t + 2;
+\end{lstlisting}
+
+\begin{lstlisting}
+antes:      t = t13 ;  t15 = t  + t14
+despues:    t36 = t13 ; t15 = t36 + t14        <- la nueva definicion usa otro nombre
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Prueba} & \textbf{WAR} & \textbf{WAW} & \textbf{Renombradas} & \textbf{Reordenadas} \\
+\midrule
+\nv{renombramiento\_waw}     & $183 \to 18$ & $120 \to 20$ & 8  & 3  \\
+\nv{renombramiento\_war}     & $225 \to 21$ & $165 \to 24$ & 12 & 13 \\
+\nv{renombramiento\_llamada} & $175 \to 66$ & $119 \to 65$ & 8  & 5  \\
+\bottomrule
+\end{tabular}
+\caption{Dependencias WAR y WAW antes y después de la fase 6, con el mismo
+backend. Salen de \nv{--metricas -O2}.}
+\end{table}
+
+Las dependencias falsas caen entre un 45\,\% y un 90\,\%: en \nv{renombramiento\_waw} las WAR
+pasan de 183 a 18. El caso que menos baja es \nv{renombramiento\_llamada}, y tiene explicación:
+las dependencias que cruzan una llamada no se pueden renombrar sin saber qué hace la función, así
+que el compilador las deja en pie. Es el límite de un análisis que no mira dentro de la llamada.
+
+En los ciclos reales del procesador las tres mejoran:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Prueba} & \textbf{-O0} & \textbf{-O1} & \textbf{-O2} & \textbf{-O2 contra -O0} \\
+\midrule
+\nv{renombramiento\_waw}     & 277 & 313 & 237 & $-$14.4\,\% \\
+\nv{renombramiento\_war}     & 389 & 356 & 326 & $-$16.2\,\% \\
+\nv{renombramiento\_llamada} & 304 & 267 & 273 & $-$10.2\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Ciclos en el RTL con caché. Las tres dan el resultado esperado en los tres niveles.}
+\end{table}
+
+Vale la pena señalar dos anomalías en la columna de \nv{-O1}, porque son reales y chocan con la
+idea de que más optimización siempre es mejor:
+
+\begin{itemize}[leftmargin=*]
+  \item \nv{renombramiento\_waw} \textbf{empeora en \nv{-O1}} (277 $\to$ 313) y solo se recupera
+        en \nv{-O2}. En \nv{-O1} la eliminación de código muerto cambia el tamaño del marco de
+        pila y los datos caen distinto en las líneas de caché, sin que haya a cambio ninguna de
+        las transformaciones que reducen ciclos.
+  \item \nv{renombramiento\_llamada} sale \textbf{mejor en \nv{-O1} que en \nv{-O2}} (267 contra
+        273). El desenrollado agrega un prólogo que, en un programa de este tamaño, cuesta más de
+        lo que ahorra.
+\end{itemize}
+
+Son diferencias de una o dos decenas de ciclos sobre trescientos, pero se reportan tal como se
+midieron: en programas pequeños el efecto de la caché y de los prólogos puede dominar sobre el de
+la optimización, y el compilador no tiene hoy un modelo de costo que se lo anticipe.
+
+%----------------------------------------------------------------------
+\subsection{Reordenamiento de instrucciones}
+
+\regla{Regla}
+Dentro de cada bloque básico se construye un grafo de dependencias y se van escogiendo primero
+las operaciones listas con mayor \textit{camino crítico} (la cadena más larga de dependencias que
+falta). Se colocan en las ranuras que les corresponden.
+
+\regla{Precondiciones}
+\begin{itemize}
+  \item Solo se mueven operaciones del mismo bloque. No se cruzan etiquetas, saltos, llamadas ni
+        operaciones que no se conocen.
+  \item Se respetan RAW, WAR y WAW de registros, las dependencias de banderas y las de memoria.
+  \item Un consumidor espera 3 \textit{bundles} después de su productor (ALU, \nv{lw}, banderas y
+        \nv{R15}). El hardware no detecta esto, es responsabilidad del compilador.
+  \item Una dependencia WAR no necesita espera: lectura y escritura pueden ir en el mismo
+        \textit{bundle}. Nunca se relajan RAW ni WAW.
+\end{itemize}
+
+\regla{Transformación y ejemplo}
+\begin{lstlisting}
+t0 = a + b
+t1 = c + d        <- independiente de t0
+t2 = t0 * e
+ret t2 + t1
+\end{lstlisting}
+\nv{t1 = c + d} no depende de \nv{t0}, así que se emite durante la espera de \nv{t0} en vez de
+dejar ranuras vacías. La multiplicación no se mueve antes de tener su operando.
+La bandera \nv{--calendario} muestra el resultado y la razón de cada NOP.
+
+En \nv{reordenamiento\_ciclo.nv} los NOPs causados por WAR bajan de 27 a 6 al pasar de \nv{-O0}
+a \nv{-O2}, y el programa pasa de 573 a 402 ciclos en el RTL con el mismo resultado (74).
+
+\regla{Pruebas}
+\nv{reordenamiento\_condicional.nv}, \nv{reordenamiento\_ciclo.nv} y
+\nv{reordenamiento\_anidado.nv}: tres programas con saltos condicionales, lazos y llamadas a
+funciones.
+
+%----------------------------------------------------------------------
+\subsection{Asignación de registros y \textit{spilling}}
+\label{sec:spill}
+
+\regla{Regla}
+Cada temporal del TAC recibe un registro de CERBERO si hay uno libre durante toda su vida. Si no,
+se guarda en una ranura de la pila (\textit{spill slot}): se escribe con \nv{sw} al definirlo y
+se lee con \nv{lw} en cada uso.
+
+\regla{Precondiciones}
+\begin{itemize}
+  \item Solo hay \textbf{seis} registros asignables: \nv{R2-R5} y \nv{R10-R11}. Los demás están
+        reservados: \nv{R0-R1} (cripto), \nv{R6-R9} (argumentos y retorno), \nv{R12-R13},
+        \nv{R14} (pila) y \nv{R15} (dirección de retorno).
+  \item Los temporales que viven a través de una llamada o de una división se derraman, porque
+        esas operaciones destruyen registros. Los que cruzan una ronda Feistel no usan \nv{R2-R5}.
+\end{itemize}
+
+\regla{Transformación}
+\begin{enumerate}
+  \item Con los conjuntos de vivacidad se calcula el intervalo de vida de cada temporal.
+  \item Se arma el grafo de interferencia (arista si dos intervalos se traslapan).
+  \item Se colorea con simplificación y selección: se retiran primero los nodos con menos
+        vecinos que colores. Si no hay, se escoge con prudencia el de menor
+        $\text{usos}/(\text{grado}+1)$ como candidato a derrame; solo se derrama si al
+        seleccionar no queda color libre.
+\end{enumerate}
+
+\regla{Ejemplo real (\nv{asignacion\_presion.nv}, \nv{--asignacion})}
+El programa mantiene muchos valores vivos a la vez. De 24 temporales, 11 no caben en los seis
+registros y se derraman:
+
+\begin{lstlisting}
+Funcion principale: 24 temporales, 11 derramados
+  t0  [0,24] -> spill slot 0        <- vive casi todo el programa
+  t1  [1,23] -> spill slot 1
+  ...
+  t10 [10,14] -> spill slot 10
+  t11 [11,12] -> R2                 <- vida corta: cabe en registro
+  t12 [13,14] -> R3
+  ...
+  t17 [18,19] -> R2                 <- R2 se reutiliza (intervalos disjuntos)
+Cargas de pila evitadas: 10; stores de pila evitados: 11
+\end{lstlisting}
+
+Los temporales de vida larga (\nv{t0} a \nv{t10}) se derraman y los de vida corta comparten
+registros. En la figura \ref{fig:intervalos} se ven los intervalos de vida.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.26cm,y=0.36cm,
+  seg/.style={line width=3pt,line cap=round}]
+\foreach \i/\a/\b in {0/0/24,1/1/23,2/2/22,3/3/21,4/4/20,5/5/19,6/6/18,7/7/17,8/8/16,9/9/15,10/10/14}{
+  \draw[seg,rojoc!80!red] (\a,-\i) -- (\b,-\i);
+  \node[font=\tiny,left] at (-0.3,-\i) {t\i};}
+\foreach \i/\a/\b/\c in {11/11/12/R2,12/13/14/R3,13/14/15/R4,14/15/16/R5,15/16/17/R10,16/17/18/R11,17/18/19/R2,18/19/20/R3,19/20/21/R4,20/21/22/R5,21/22/23/R10,22/23/24/R11}{
+  \draw[seg,blue!50!black] (\a,-\i) -- (\b,-\i);
+  \node[font=\tiny,left] at (-0.3,-\i) {t\i};
+  \node[font=\tiny,right] at (\b+0.3,-\i) {\c};}
+\draw[->] (0,-23.3) -- (25,-23.3) node[right,font=\scriptsize]{posición en el TAC};
+\node[font=\scriptsize,rojoc!60!red] at (30,-5) {rojo: derramado};
+\node[font=\scriptsize,blue!50!black] at (30,-14) {azul: en registro};
+\end{tikzpicture}
+\caption{Intervalos de vida de \nv{asignacion\_presion.nv}: los 11 temporales más largos se derraman.}
+\label{fig:intervalos}
+\end{figure}
+
+\regla{Pruebas}
+\nv{asignacion\_presion.nv} (presión de registros), \nv{asignacion\_division.nv} (valores vivos a
+través de una división, que destruye registros) y \nv{asignacion\_cripto.nv} (valores vivos a
+través de rondas Feistel). Una prueba comprueba que dos intervalos que se traslapan nunca reciben
+el mismo registro y que solo se usan los seis registros asignables.
+
+\subsection{Otras transformaciones}
+
+\begin{itemize}
+  \item \textbf{Promoción de variables a registros} (en \nv{codegen.c}, junto con el asignador).
+        Las variables locales escalares que más se usan en lazos se tratan como temporales; el
+        asignador decide si les cabe un registro. Si no, se derraman a la misma pila de antes, así
+        que en el peor caso cuesta lo mismo. El efecto se ve en el marco: el lazo de ejemplo de
+        esta sección pasa de un marco de 16 bytes en \nv{-O0} a uno de 8 en \nv{-O2}.
+  \item \textbf{\textit{Stores} de índice fijo.} Si un arreglo local se escribe con un índice
+        constante dentro de rango, se usa un desplazamiento fijo desde \nv{R14} y no se calcula la
+        dirección en ejecución. El chequeo de rango no se elimina.
+  \item \textbf{Llamadas de cola (\nv{@cauda}).} Una llamada recursiva en posición de cola se
+        convierte en reasignar los parámetros y saltar al inicio de la función. La pila no crece:
+        \nv{sumar(500, 0)} usa espacio acotado.
+\end{itemize}
+
+\subsection{Calendarización estática y empaquetado de \textit{bundles}}
+\label{sec:vliw}
+
+El backend (\nv{codegen.c}) traduce el TAC a \textit{bundles} de CERBERO. Un \textit{bundle}
+mide 16 bytes y tiene cinco ranuras, cada una con su tipo de unidad funcional:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{clp{8.3cm}}
+\toprule
+\textbf{Ranura} & \textbf{Unidad} & \textbf{Qué ejecuta} \\
+\midrule
+S0 & ALU-0 & Aritmética y comparaciones. Es la única que escribe las banderas (\nv{CMP}). \\
+S1 & ALU-1 & Aritmética y lógica. \\
+S2 & LSU & Cargas y almacenamientos (\nv{lw}, \nv{sw}). \\
+S3 & CRP & Unidad criptográfica y bóveda (Feistel, \nv{AUTH}, \nv{KSET}). \\
+S4 & BRU & Saltos, llamadas y \nv{halt}. \\
+\bottomrule
+\end{tabular}
+\caption{Ranuras de un \textit{bundle} de CERBERO.}
+\end{table}
+
+Reglas del contrato entre el compilador y el procesador (ISA) que el backend tiene que respetar,
+porque el hardware \textbf{no} detecta riesgos ni adelanta resultados:
+
+\begin{itemize}
+  \item \textbf{Latencia de 3 \textit{bundles}} entre un productor (ALU, \nv{lw}, banderas,
+        \nv{R15}) y su consumidor. Si no hay trabajo útil que poner en medio, se insertan
+        \textit{bundles} vacíos.
+  \item \textbf{\textit{Delay slot}}: la instrucción que sigue a un salto (y a \nv{halt}) siempre se
+        ejecuta. El compilador emite un \textit{bundle} ahí y nunca pone otro salto en él.
+  \item Dos ranuras del mismo \textit{bundle} no pueden escribir el mismo registro.
+  \item El desplazamiento de un salto condicional es de 10 bits (más o menos 512 \textit{bundles}).
+        Si un salto queda fuera de alcance, el compilador lo cambia por \nv{movi} más \nv{jr} y
+        reconstruye el programa hasta que ninguno se desborde.
+  \item Convención de registros: argumentos en \nv{R6-R9}, retorno en \nv{R6}, dirección de
+        retorno en \nv{R15}, pila en \nv{R14} desde \nv{0xFFFC}.
+\end{itemize}
+
+\paragraph{Cómo se calendariza.} Dentro de cada bloque básico se construye el grafo de
+dependencias (RAW, WAR, WAW, banderas y memoria), se calcula el camino crítico de cada operación
+y se hace \textit{list scheduling}: en cada \textit{bundle} se toma, para cada ranura, la
+operación lista con mayor camino crítico que sea compatible con esa ranura. Lo que no se puede
+llenar queda en NOP.
+
+\paragraph{Bandera para ver el calendario.} La bandera \nv{--calendario}
+muestra cada \textit{bundle} y explica por qué cada NOP está ahí. Este es un fragmento real:
+
+\begin{lstlisting}
+$ ./novac --calendario -O2 reordenamiento_condicional.nv
+Calendario estatico: 72 bundles
+0053 | S0=movi r3, #0 | S1=NOP | S2=sw r6, #0(r14) | S3=NOP | S4=NOP
+     NOP S1: sin operacion pendiente compatible con S1
+     NOP S3: sin operacion pendiente compatible con S3
+     NOP S4: sin operacion pendiente compatible con S4
+0003 | S0=NOP | S1=NOP | S2=NOP | S3=NOP | S4=jal.al principale
+     NOP S0: salto en S4: no se mueven operaciones a traves de una frontera de control
+0004 | S0=NOP | ... | S4=NOP
+     NOP S0: NOP de delay slot; no hay operacion independiente segura
+\end{lstlisting}
+
+En ese mismo programa, las razones más comunes de NOP son: esperar la latencia de 3
+\textit{bundles} del \nv{R6} (50 ranuras), no haber operación compatible con la ranura (por
+ejemplo S3, que casi no se usa porque es de criptografía), el \textit{delay slot} (40) y no mover
+operaciones a través de un salto (32). Esto explica por qué el IPC de CERBERO con estos
+programas ronda 0.5: de cinco ranuras posibles se llena en promedio un poco más de una.
+
+\subsection{Simulador de ciclos}
+
+La bandera \nv{--ciclos} simula los \textit{bundles} por ciclo (con las latencias del ISA, el
+\textit{delay slot} y las operaciones de la unidad criptográfica) y da ciclos, instrucciones no
+NOP e IPC. Es un simulador del compilador, escrito en C, que usa el mismo modelo de calendarización
+estática de CERBERO. Se usa de dos formas:
+
+\begin{itemize}
+  \item para que el compilador \textbf{elija} entre sus alternativas de backend (la combinación
+        con menos ciclos estimados);
+  \item como la columna ``ciclos estimados'' de las métricas (sección \ref{sec:pruebas}).
+\end{itemize}
+
+El simulador no modela la caché. Por eso los ciclos reales del RTL son mayores que los
+estimados (por ejemplo \nv{unroll\_variable\_pequena}: 154 estimados en \nv{-O2}, 212 en el RTL).
+La medición en el RTL es siempre la que manda.
+
+\subsection{Integración con el procesador CERBERO y su caché}
+\label{sec:integracion}
+
+El binario que genera \nv{novac} se ejecuta directamente en el RTL de CERBERO sin modificarlo. El
+procesador usado es el de la Iteración 5: caché L1 de datos de 4\,KB con 2 vías y líneas de
+32 bytes (escritura directa, sin asignar en escritura), caché L2 de 16\,KB con 4 vías (escritura
+diferida) y memoria principal con latencia modelada, con \textit{buffers} de escritura y de
+desalojo y contadores de rendimiento por hardware.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{4.3cm}p{9.8cm}}
+\toprule
+\textbf{Tema} & \textbf{Cómo se resuelve} \\
+\midrule
+Ejecutable & \nv{novac} genera un archivo \nv{.nvx}; \nv{novac\_image.py} lo convierte en las imágenes de memoria de instrucciones y de datos que carga el RTL. \\
+Salida del programa & \nv{scribe} escribe en una zona de memoria: la cantidad de palabras en \nv{0x3000} y los datos desde \nv{0x3004}. El \textit{testbench} los lee al terminar. \\
+Errores de ejecución & Se reportan dejando un código en \nv{R6} antes del \nv{halt}: 134 índice fuera de rango, 136 división entre cero, 137 bóveda sin autenticar. \\
+División & El ISA no tiene \nv{DIV}: el compilador llama a una rutina auxiliar (\nv{\_\_div32}). \\
+Criptografía & \nv{ingredere} $\to$ \nv{AUTHW}$\times$4 + \nv{LOGIN}; \nv{custodi} $\to$ \nv{KSETW}$\times$4; \nv{feistel} $\to$ \nv{F4E}. Todo en la ranura S3. \\
+Ensamblador & \nv{novac -s} genera el texto ensamblador. El ensamblador de la arquitectura (\nv{cerbero\_asm.py}) produce la misma imagen. \\
+\bottomrule
+\end{tabular}
+\caption{Puntos clave del contrato entre el compilador y CERBERO.}
+\end{table}
+
+\paragraph{Dos caminos que dan la misma imagen.} Para comprobar que el compilador cumple el
+contrato, se compiló \nv{demo\_revision.nv} por dos caminos independientes: (A) el \nv{.nvx} de
+\nv{novac} convertido con \nv{novac\_image.py}, y (B) el ensamblador de \nv{novac -s} ensamblado
+con \nv{cerbero\_asm.py}. Las imágenes de instrucciones coinciden en
+los 2\,048 \textit{bundles} y las de datos también. El programa devuelve \nv{R6 = 110}.
+
+\paragraph{Qué se mide.} Con el \textit{testbench} \nv{tb\_nova\_rtl.sv} se leen los contadores de
+hardware (ciclos, instrucciones, aciertos y fallos de L1 y L2, \textit{stalls} por fallo y por
+conflicto RAW, accesos a memoria principal). Con eso se calculan IPC, AMAT y las demás
+métricas de la sección \ref{sec:corpus}.
+
+\section{IDE}
+\label{sec:ide}
+
+El IDE es una aplicación web local. Arranca con \nv{make ide} y se abre en
+\nv{http://127.0.0.1:8099/}. Está formada por tres capas:
+
+\begin{enumerate}
+  \item \textbf{Interfaz} (\nv{ide/web}: HTML, CSS y JavaScript sin librerías): editor con
+        coloreado, paneles de diagnósticos, símbolos, TAC, bloques, calendario y métricas.
+  \item \textbf{Servidor} (\nv{ide/servidor.py}): recibe las peticiones por HTTP en formato JSON y
+        las convierte en llamadas al compilador. Se ejecuta un proceso por petición.
+  \item \textbf{Núcleo en C} (\nv{fase5\_ide} y \nv{novaide}): usa \textbf{el mismo lexer, parser y
+        analizador semántico} que \nv{novac}. No hay un segundo analizador que pueda decir cosas
+        distintas al compilador.
+\end{enumerate}
+
+Esto hace que el IDE funcione aunque el archivo todavía no compile: el lexer siempre puede
+tokenizar un archivo a medio escribir, y el análisis semántico se suma cuando el archivo parsea.
+
+\subsection{Sugerencias de código}
+
+Implementado en \nv{ide\_completar.c}. Las sugerencias dependen del contexto, que se deduce del
+token anterior al cursor:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{4.4cm}p{6cm}}
+\toprule
+\textbf{Contexto} & \textbf{Se detecta por} & \textbf{Qué se ofrece} \\
+\midrule
+Tipo & el token previo es \nv{:} o \nv{->} & \nv{integer}, \nv{veritas}, \nv{textus}, \nv{nihil} \\
+Sentencia & el token previo es \nv{;}, \nv{\{} o \nv{\}} dentro de una función & plantillas, palabras reservadas, nombres visibles, funciones intrínsecas \\
+Expresión & cualquier otro punto dentro de una función & \nv{et}, \nv{aut}, \nv{non}, \nv{verum}, \nv{falsum}, nombres visibles \\
+Global & fuera de toda función & solo \nv{functio}, \nv{constans}, \nv{privatum}, \nv{importa} \\
+\bottomrule
+\end{tabular}
+\caption{Contextos del autocompletado.}
+\end{table}
+
+Ofrecer la lista completa siempre sería más fácil de programar, pero mucho peor de usar. Por
+ejemplo, en el contexto global no se ofrece \nv{varia}, porque Nova no permite variables globales
+(solo \nv{constans}) y sugerirlo sería sugerir un error. Hay siete plantillas (\nv{functio},
+\nv{principale}, \nv{si}, \nv{si-aliter}, \nv{dum}, \nv{per}, \nv{importa}) que se insertan con la
+sangría de la línea. Cuando el archivo analiza, cada nombre sugerido muestra también dónde vive en
+memoria (por ejemplo \nv{DMEM @0xFFE0 = r14+4}).
+
+\subsection{Corrección automática de errores}
+
+Implementado en \nv{ide\_arreglar.c}. Hay dos fuentes de arreglos:
+
+\begin{itemize}
+  \item \textbf{El propio parser.} Como \nv{nova.y} clasifica sus errores, se sabe exactamente
+        qué faltaba. Si lo único que esperaba era un \nv{;} emite \nv{E202} en el final de la
+        sentencia anterior y el IDE inserta el \nv{;}. Si una llave no se cierra emite \nv{E203}.
+  \item \textbf{Balanceo de delimitadores} sobre los tokens, para llaves, paréntesis y corchetes.
+        La llave que falta se coloca usando la sangría para decidir dónde cerrar.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{6.5cm}l}
+\toprule
+\textbf{Error} & \textbf{Arreglo} & \textbf{Confianza} \\
+\midrule
+\nv{E202} (falta \nv{;}) & insertar \nv{;} donde terminó la sentencia & alta \\
+\nv{E201} con un solo símbolo esperado & insertar ese símbolo & alta \\
+\nv{E203} (llave sin cerrar) & insertar la llave de cierre & alta \\
+\nv{E209} (falta tipo de retorno) & insertar \nv{-> integer} & media \\
+\nv{E204} (falta tipo de variable) & insertar \nv{: integer} & media \\
+\bottomrule
+\end{tabular}
+\caption{Ejemplos de arreglos automáticos.}
+\end{table}
+
+Los arreglos se aplican uno a la vez, porque después de arreglar uno el resto de errores pueden
+cambiar de lugar o desaparecer.
+
+\subsection{Errores marcados gráficamente}
+
+Implementado en \nv{ide\_diag.c}. Cada error o advertencia se subraya en el editor en el lugar
+exacto (línea y columna), con color según la gravedad. Al pasar el cursor se muestra el código del
+error (\nv{E1xx} léxico, \nv{E2xx} sintáctico, \nv{E3xx} semántico, \nv{W0xx} advertencias) y una
+descripción en español. El IDE también tiene un panel con la tabla de símbolos del archivo.
+
+\subsection{Detección de clones}
+
+Implementado en \nv{ide\_clones.c}. Se compara por \textbf{flujo de tokens}, que es lo usual en la
+literatura (CCFinder, CP-Miner) y funciona aunque el archivo no compile. La unidad de comparación
+es la \textbf{función}, que es lo que alguien copia y pega, y también se comparan archivos
+completos. De cada unidad se sacan dos secuencias:
+
+\begin{itemize}
+  \item \textbf{cruda:} clase de token más el texto exacto de identificadores y literales;
+  \item \textbf{normalizada:} clase de token, con cada identificador y literal reemplazado por un
+        marcador de su categoría.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{6.4cm}p{4.2cm}}
+\toprule
+\textbf{Tipo} & \textbf{Cómo se detecta} & \textbf{Qué cambia en la copia} \\
+\midrule
+Tipo I & secuencias crudas iguales & solo espacios, formato y comentarios \\
+Tipo II & secuencias normalizadas iguales, con renombrado coherente (biyección entre nombres) & nombres de variables y valores literales \\
+Tipo III & similitud alta entre secuencias normalizadas & sentencias agregadas o quitadas \\
+\bottomrule
+\end{tabular}
+\caption{Tipos de clones que detecta el IDE.}
+\end{table}
+
+En el Tipo II se verifica que el renombrado sea \textit{coherente}: si \nv{a} se vuelve \nv{x} en
+un lugar y \nv{y} en otro, no es un renombrado sistemático y se reporta como tal (condición de
+\textit{parameterized match} de Baker). La detección funciona \textbf{entre archivos}.
+
+\subsection{Visualización de las optimizaciones}
+
+El IDE también sirve para mirar las métricas. El
+panel de \textit{Optimización} tiene pestañas:
+
+\begin{itemize}
+  \item \textbf{Resumen:} compara TAC, \textit{bundles}, bytes, ocupación y tiempos, antes y
+        después.
+  \item \textbf{Transformaciones:} separa DCE, propagación, \textit{unrolling}, reordenamiento,
+        coloreo, \textit{spilling} y calendarización, con los contadores de cada una (instrucciones
+        eliminadas, reordenadas y renombradas).
+  \item \textbf{Registros y spilling:} línea de tiempo de cada temporal (el color indica el
+        registro y el rojo, los derrames) y el grafo de interferencia.
+  \item \textbf{TAC:} el código antes y después de cada etapa.
+  \item \textbf{Bundles:} los slots y la razón de cada NOP.
+\end{itemize}
+
+El botón \textit{Ejecutar RTL} corre el programa en CERBERO con \nv{-O0} y con el nivel elegido,
+mide ciclos e instrucciones, calcula el IPC y solo compara si \nv{R6} y la salida de \nv{scribe} son
+iguales. El campo \textit{Factor unrolling} acepta de 1 a 64.
+
+\section{Pruebas y resultados}
+\label{sec:pruebas}
+
+\subsection{Conjunto de pruebas obligatorio}
+
+Hay tres pruebas para cada una de cinco categorías. Todas están
+en \nv{test/optimizaciones/}. En cada una se verifica en el RTL que \nv{R6} (y la salida de
+\nv{scribe}) dan el valor esperado en \nv{-O0}, \nv{-O1} y \nv{-O2}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{5cm}p{9.5cm}}
+\toprule
+\textbf{Categoría} & \textbf{Programas} \\
+\midrule
+Loop unrolling (N constante, variable pequeña, grande) & \nv{unroll\_constante}, \nv{unroll\_variable\_pequena}, \nv{unroll\_grande} \\
+Renombramiento (WAW, WAR, mixto) & \nv{renombramiento\_waw}, \nv{renombramiento\_war}, \nv{renombramiento\_llamada} \\
+DCE con llamadas y efectos & \nv{dce\_ciclo\_scribe}, \nv{dce\_ciclo\_con\_efecto}, \nv{llamadas\_scribe} \\
+Saltos y funciones (reordenamiento) & \nv{reordenamiento\_condicional}, \nv{reordenamiento\_ciclo}, \nv{reordenamiento\_anidado} \\
+\textit{Spilling} & \nv{asignacion\_presion}, \nv{asignacion\_division}, \nv{asignacion\_cripto} \\
+\bottomrule
+\end{tabular}
+\caption{Las 15 pruebas obligatorias.}
+\end{table}
+
+\subsection{Métricas antes y después (\nv{-O0} contra \nv{-O2})}
+
+Son las métricas de compilación, obtenidas con \nv{--metricas}.
+``Operaciones'' son las instrucciones finales que no son NOP.
+
+\begin{table}[H]
+\centering\scriptsize
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Prueba} & \textbf{TAC} & \textbf{Operaciones} & \textbf{Bytes de código} & \textbf{Ciclos estimados} & \textbf{Compilación (ms)} \\
+\midrule
+\multicolumn{6}{l}{\textit{Loop unrolling}}\\
+\texttt{unroll\_constante} & 19 $\to$ 4 & 32 $\to$ 8 & 1\,136 $\to$ 288 & 259 $\to$ 16 & 1.26 $\to$ 1.05 \\
+\texttt{unroll\_variable\_pequena} & 24 $\to$ 47 & 39 $\to$ 83 & 1\,360 $\to$ 2\,704 & 331 $\to$ 247 & 1.34 $\to$ 2.26 \\
+\texttt{unroll\_grande} & 19 $\to$ 24 & 32 $\to$ 48 & 1\,136 $\to$ 1\,648 & 4\,387 $\to$ 3\,570 & 2.73 $\to$ 3.14 \\
+\midrule
+\multicolumn{6}{l}{\textit{Renombramiento}}\\
+\texttt{renombramiento\_waw} & 35 $\to$ 24 & 65 $\to$ 43 & 2\,368 $\to$ 1\,648 & 146 $\to$ 101 & 2.37 $\to$ 2.52 \\
+\texttt{renombramiento\_war} & 51 $\to$ 39 & 91 $\to$ 61 & 3\,184 $\to$ 2\,032 & 192 $\to$ 120 & 3.31 $\to$ 3.09 \\
+\texttt{renombramiento\_llamada} & 41 $\to$ 31 & 77 $\to$ 65 & 2\,720 $\to$ 2\,224 & 168 $\to$ 137 & 2.56 $\to$ 2.51 \\
+\midrule
+\multicolumn{6}{l}{\textit{DCE con efectos}}\\
+\texttt{dce\_ciclo\_scribe} & 27 $\to$ 28 & 57 $\to$ 63 & 2\,016 $\to$ 2\,128 & 421 $\to$ 288 & 1.85 $\to$ 2.09 \\
+\texttt{dce\_ciclo\_con\_efecto} & 17 $\to$ 24 & 40 $\to$ 52 & 1\,488 $\to$ 1\,856 & 239 $\to$ 197 & 1.79 $\to$ 1.56 \\
+\texttt{llamadas\_scribe} & 37 $\to$ 17 & 72 $\to$ 36 & 2\,544 $\to$ 1\,296 & 286 $\to$ 104 & 2.02 $\to$ 1.90 \\
+\midrule
+\multicolumn{6}{l}{\textit{Saltos y funciones}}\\
+\texttt{reordenamiento\_condicional} & 25 $\to$ 22 & 48 $\to$ 40 & 1\,648 $\to$ 1\,360 & 116 $\to$ 100 & 1.23 $\to$ 1.23 \\
+\texttt{reordenamiento\_ciclo} & 35 $\to$ 40 & 64 $\to$ 79 & 2\,160 $\to$ 2\,672 & 569 $\to$ 516 & 2.02 $\to$ 2.53 \\
+\texttt{reordenamiento\_anidado} & 27 $\to$ 22 & 54 $\to$ 39 & 1\,840 $\to$ 1\,360 & 128 $\to$ 100 & 1.44 $\to$ 1.26 \\
+\midrule
+\multicolumn{6}{l}{\textit{Spilling}}\\
+\texttt{asignacion\_presion} & 31 $\to$ 31 & 81 $\to$ 60 & 2\,640 $\to$ 1\,888 & 163 $\to$ 116 & 3.09 $\to$ 2.49 \\
+\texttt{asignacion\_division} & 26 $\to$ 26 & 128 $\to$ 107 & 4\,208 $\to$ 3\,456 & 924 $\to$ 877 & 5.05 $\to$ 3.13 \\
+\texttt{asignacion\_cripto} & 65 $\to$ 65 & 154 $\to$ 129 & 31\,088 $\to$ 30\,848 & n/d & 15.87 $\to$ 14.25 \\
+\bottomrule
+\end{tabular}
+\caption{Cada columna es \nv{-O0} $\to$ \nv{-O2}, con los dos niveles compilados
+por separado (no es el «antes/después» interno de \nv{--metricas}, que comparte
+backend con \nv{-O2} y por lo tanto no es \nv{-O0}).}
+\end{table}
+
+Dos aclaraciones sobre esa tabla, porque las dos son límites reales del
+instrumental y es mejor declararlos:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{\nv{asignacion\_cripto} no tiene ciclos estimados.} El
+        simulador en C rechaza el programa con \nv{slot CRP no soportado:
+        authw}: no modela la unidad criptográfica. Sus ciclos de la tabla
+        siguiente sí son reales, porque salen del RTL, que sí la implementa.
+  \item \textbf{Ese mismo programa ocupa 31\,088 bytes}, que son 1\,943 de los
+        2\,048 bundles de la memoria de instrucciones: el 94.9\,\%. Es siete
+        veces más grande que cualquier otra prueba y queda al borde del límite
+        que las precondiciones del desenrollado vigilan.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Prueba} & \textbf{Elim.} & \textbf{Reord.} & \textbf{Renom.} & \textbf{Derram.} & \textbf{Lazos desenr.} \\
+\midrule
+\texttt{unroll\_constante} & 28 & 0 & 0 & 0 & 1 \\
+\texttt{unroll\_variable\_pequena} & 10 & 29 & 12 & 0 & 1 \\
+\texttt{unroll\_grande} & 2 & 15 & 3 & 0 & 1 \\
+\midrule
+\texttt{renombramiento\_waw} & 11 & 3 & 8 & 0 & 0 \\
+\texttt{renombramiento\_war} & 12 & 13 & 12 & 0 & 0 \\
+\texttt{renombramiento\_llamada} & 10 & 5 & 8 & 0 & 0 \\
+\midrule
+\texttt{dce\_ciclo\_scribe} & 12 & 13 & 3 & 0 & 1 \\
+\texttt{dce\_ciclo\_con\_efecto} & 1 & 5 & 1 & 0 & 1 \\
+\texttt{llamadas\_scribe} & 23 & 4 & 2 & 0 & 1 \\
+\midrule
+\texttt{reordenamiento\_condicional} & 3 & 6 & 2 & 1 & 0 \\
+\texttt{reordenamiento\_ciclo} & 2 & 26 & 6 & 1 & 1 \\
+\texttt{reordenamiento\_anidado} & 5 & 6 & 2 & 1 & 0 \\
+\midrule
+\texttt{asignacion\_presion} & 0 & 23 & 11 & 11 & 0 \\
+\texttt{asignacion\_division} & 0 & 34 & 10 & 10 & 0 \\
+\texttt{asignacion\_cripto} & 0 & 44 & 14 & 10 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Contadores de cada optimización en \nv{-O2}.}
+\end{table}
+
+Cada categoría enciende el contador que le corresponde, que es justamente lo que
+se le pide a un conjunto de pruebas que debe aislar cada optimización:
+
+\begin{itemize}[leftmargin=*]
+  \item Las tres de \textit{unrolling} son las únicas con \textbf{lazos
+        desenrollados $>0$} junto con las de DCE sobre lazos.
+  \item Las tres de \textit{renombramiento} son las que más
+        \textbf{renombradas} acumulan sin desenrollar nada (8, 12 y 8).
+  \item Las tres de \textit{spilling} son las únicas con \textbf{derramadas
+        $>0$} de verdad (11, 10 y 10), y no eliminan nada: no tienen código
+        muerto, solo presión de registros.
+  \item \nv{llamadas\_scribe} lidera en \textbf{eliminadas} (23) sin tocar las
+        llamadas con efectos, que es exactamente lo que esa prueba verifica.
+\end{itemize}
+
+El código puede crecer (\nv{unroll\_variable\_pequena} pasa de 1\,360 a 2\,704
+bytes): es el precio del desenrollado, espacio por tiempo.
+
+\subsection{Ciclos reales en el RTL con caché}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Prueba} & \textbf{Ciclos -O0} & \textbf{Ciclos -O1} & \textbf{Ciclos -O2} & \textbf{Cambio -O2} & \textbf{IPC -O0} & \textbf{IPC -O2} \\
+\midrule
+\texttt{unroll\_constante} & 332 & 332 & 16 & $-$95.2\,\% & 0.358 & 0.438 \\
+\texttt{unroll\_variable\_pequena} & 387 & 387 & 300 & $-$22.5\,\% & 0.393 & 0.387 \\
+\texttt{unroll\_grande} & 4\,460 & 4\,460 & 3\,647 & $-$18.2\,\% & 0.457 & 0.475 \\
+\midrule
+\texttt{renombramiento\_waw} & 277 & 313 & 237 & $-$14.4\,\% & 0.231 & 0.177 \\
+\texttt{renombramiento\_war} & 389 & 356 & 326 & $-$16.2\,\% & 0.226 & 0.178 \\
+\texttt{renombramiento\_llamada} & 304 & 267 & 273 & $-$10.2\,\% & 0.250 & 0.234 \\
+\midrule
+\texttt{dce\_ciclo\_scribe} & 553 & 470 & 428 & $-$22.6\,\% & 0.344 & 0.313 \\
+\texttt{dce\_ciclo\_con\_efecto} & 375 & 375 & 337 & $-$10.1\,\% & 0.275 & 0.261 \\
+\texttt{llamadas\_scribe} & 493 & 452 & 235 & $-$52.3\,\% & 0.262 & 0.191 \\
+\midrule
+\texttt{reordenamiento\_condicional} & 181 & 181 & 169 & $-$6.6\,\% & 0.298 & 0.278 \\
+\texttt{reordenamiento\_ciclo} & 688 & 688 & 577 & $-$16.1\,\% & 0.385 & 0.430 \\
+\texttt{reordenamiento\_anidado} & 265 & 176 & 169 & $-$36.2\,\% & 0.226 & 0.272 \\
+\midrule
+\texttt{asignacion\_presion} & 210 & 210 & 214 & \textbf{$+$1.9\,\%} & 0.381 & 0.276 \\
+\texttt{asignacion\_division} & 1\,037 & 1\,037 & 893 & $-$13.9\,\% & 0.384 & 0.422 \\
+\texttt{asignacion\_cripto} & 302 & 302 & 173 & $-$42.7\,\% & 0.344 & 0.486 \\
+\midrule
+\textbf{Total} & \textbf{10\,253} & \textbf{10\,006} & \textbf{7\,994} & \textbf{$-$22.0\,\%} & & \\
+\bottomrule
+\end{tabular}
+\caption{Ciclos medidos en el procesador CERBERO con L1 y L2. Todas dan el resultado esperado en los tres niveles.}
+\end{table}
+
+En total, las 15 pruebas pasan de \textbf{10\,253 a 7\,994 ciclos} con \nv{-O2}: una reducción del
+\textbf{22.0\,\%}. Es menos que el 30.3\,\% del conjunto completo
+(sección~\ref{sec:corpus}), y tiene sentido: estas quince son programas
+pequeños escritos para ejercitar una optimización cada uno, no para dar
+trabajo al desenrollado.
+
+\textbf{El único que empeora es \nv{asignacion\_presion}}, de 210 a 214 ciclos,
+cuatro ciclos más. Es la prueba de presión de registros: derrama 11 temporales,
+y en un programa de doscientos ciclos el costo de los derrames no se alcanza a
+amortizar. Las 23 reordenadas no bastan para taparlo. Es la misma lección que
+aparece en \nv{renombramiento\_waw} con \nv{-O1}: en programas diminutos una
+optimización puede costar más de lo que ahorra, y el compilador no tiene hoy un
+modelo de costo que se lo anticipe.
+
+El IPC baja en nueve de las quince aunque los ciclos bajen en catorce. No es
+contradictorio y conviene tenerlo claro: IPC $=$ instrucciones $/$ ciclos, y una
+optimización que \textit{elimina} instrucciones baja el numerador más rápido que
+el denominador. \textbf{El IPC mide qué tan lleno va el pipeline, no cuánto
+tarda el programa}; la medida de velocidad son los ciclos. Por eso la batería
+\nv{prueba-rtl-unrolling} afirma sobre ciclos y no sobre IPC.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\textwidth,height=7cm,bar width=4pt,ymode=log,ylabel={Ciclos RTL (escala log)},
+ symbolic x coords={unroll\_constante,unroll\_variable\_pequena,unroll\_grande,renombramiento\_waw,renombramiento\_war,renombramiento\_llamada,dce\_ciclo\_scribe,dce\_ciclo\_con\_efecto,llamadas\_scribe,reordenamiento\_condicional,reordenamiento\_ciclo,reordenamiento\_anidado,asignacion\_presion,asignacion\_division,asignacion\_cripto},xtick=data,x tick label style={rotate=60,anchor=east,font=\tiny},
+ legend style={at={(0.02,0.98)},anchor=north west,font=\footnotesize},enlarge x limits=0.05,ymajorgrids]
+\addplot coordinates {(unroll\_constante,332) (unroll\_variable\_pequena,387) (unroll\_grande,4460) (renombramiento\_waw,277) (renombramiento\_war,389) (renombramiento\_llamada,304) (dce\_ciclo\_scribe,553) (dce\_ciclo\_con\_efecto,375) (llamadas\_scribe,493) (reordenamiento\_condicional,181) (reordenamiento\_ciclo,688) (reordenamiento\_anidado,265) (asignacion\_presion,210) (asignacion\_division,1037) (asignacion\_cripto,302)};
+\addplot coordinates {(unroll\_constante,16) (unroll\_variable\_pequena,300) (unroll\_grande,3647) (renombramiento\_waw,237) (renombramiento\_war,326) (renombramiento\_llamada,273) (dce\_ciclo\_scribe,428) (dce\_ciclo\_con\_efecto,337) (llamadas\_scribe,235) (reordenamiento\_condicional,169) (reordenamiento\_ciclo,577) (reordenamiento\_anidado,169) (asignacion\_presion,214) (asignacion\_division,893) (asignacion\_cripto,173)};
+\legend{-O0,-O2}
+\end{axis}
+\end{tikzpicture}
+\caption{Ciclos RTL por prueba en \nv{-O0} y \nv{-O2}.}
+\end{figure}
+
+\subsection{Resultados sobre todo el conjunto de programas}
+\label{sec:corpus}
+
+Con \nv{make medir-niveles} se corre todo el conjunto (39 programas) en \nv{-O0}, \nv{-O1} y
+\nv{-O2}, y las \textbf{117 ejecuciones} en el RTL dan el mismo \nv{R6} y la misma salida de
+\nv{scribe} en los tres niveles.
+
+Los números son \textbf{sumas} sobre el conjunto, no promedios de porcentajes.
+Promediar tasas le daría el mismo peso a un programa de 119 ciclos que a
+\nv{matriz\_1000}, que tiene 352\,737, y ese es justamente el error que haría
+pasar inadvertido lo único que mueve la aguja.
+
+La medición sale de la misma corrida que verifica la equivalencia entre niveles,
+a propósito: así la tabla de rendimiento y la prueba de corrección hablan de los
+mismos binarios.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Contador} & \textbf{-O0} & \textbf{-O1} & \textbf{-O2} & \textbf{Cambio} \\
+\midrule
+Ciclos ejecutados & 546\,111 & 523\,935 & 380\,473 & $-$30.3 \% \\
+Bundles despachados & 536\,920 & 515\,022 & 373\,356 & $-$30.5 \% \\
+Operaciones (no NOP) & 253\,261 & 241\,110 & 182\,659 & $-$27.9 \% \\
+\textbf{Accesos a memoria del programa} & \textbf{120\,029} & \textbf{111\,943} & \textbf{45\,697} & \textbf{$-$61.9 \%} \\
+Ciclos de \textit{stall} & 9\,191 & 8\,913 & 7\,117 & $-$22.6 \% \\
+\quad por fallo de caché & 3\,796 & 3\,824 & 3\,240 & $-$14.6 \% \\
+\quad por conflicto RAW & 5\,395 & 5\,089 & 3\,877 & $-$28.1 \% \\
+Accesos a memoria principal & 532 & 528 & 479 & $-$10.0 \% \\
+\bottomrule
+\end{tabular}
+\caption{Contadores de hardware sumados sobre los 39 programas.}
+\end{table}
+
+El dato que salta: \textbf{los accesos a memoria caen al doble de velocidad que
+los ciclos} ($-$61.9\,\% contra $-$30.3\,\%). Ahí está la pista de dónde viene
+la mejora, y la sección siguiente la separa.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Métrica} & \textbf{-O0} & \textbf{-O1} & \textbf{-O2} \\
+\midrule
+IPC (operaciones por ciclo) & 0.464 & 0.460 & 0.480 \\
+Ocupación (operaciones por bundle, de 5) & 0.472 & 0.468 & 0.489 \\
+Bundles totalmente vacíos & 54.4 \% & 54.5 \% & 57.1 \% \\
+Accesos a memoria sobre las operaciones & 47.4 \% & 46.4 \% & 25.0 \% \\
+Tasa de aciertos L1-D & 98.42 \% & 98.32 \% & 96.35 \% \\
+Tasa de aciertos L2 & 99.34 \% & 99.31 \% & 97.08 \% \\
+Tasa de fallos de lectura & 0.35 \% & 0.37 \% & 0.64 \% \\
+Tasa de fallos de escritura & 3.67 \% & 3.83 \% & 15.46 \% \\
+AMAT de lectura (ciclos) & 1.050 & 1.055 & 1.089 \\
+\quad penalidad por fallo de lectura (ciclos) & 14.5 & 14.8 & 13.9 \\
+\quad \textit{stall} de fallos que atrapa la L2 & 2\,415 & 2\,383 & 1\,757 \\
+\quad \textit{stall} de fallos que llegan a memoria & 1\,381 & 1\,441 & 1\,483 \\
+\quad parte del \textit{stall} que llega a memoria & 36.4 \% & 37.7 \% & 45.8 \% \\
+AMAT sobre todos los accesos & 1.032 & 1.034 & 1.071 \\
+\textit{Stall} por operación ejecutada & 0.036 & 0.037 & 0.039 \\
+Utilización del bus de memoria & 5.07 \% & 5.24 \% & 6.55 \% \\
+\bottomrule
+\end{tabular}
+\caption{Métricas de la jerarquía de memoria. Las tres líneas del desglose del
+\textit{stall} salen de los contadores \nv{stall\_l2\_hit} y
+\nv{stall\_l2\_miss} que la arquitectura agregó para su sección 5.1.}
+\end{table}
+
+\textbf{El AMAT hay que calcularlo solo sobre las lecturas.} Al medir, el AMAT
+sobre \textit{todos} los accesos daba 2.0 ciclos de \textit{stall} por fallo, y
+eso es imposible: un acierto de L2 ya cuesta 8. La cifra imposible fue lo que
+delató el error. Con L1-D \textit{write-through} y \textit{no-write-allocate},
+\textbf{un fallo de escritura no detiene el pipeline}: el \textit{store} se
+publica en el \textit{write buffer} y la ejecución continúa. Meter los
+\textit{stores} en el denominador reparte entre ellos un costo que no causaron.
+
+La penalidad medida valida el modelo: el 8\,\% de los fallos de L1 se le escapan
+también a la L2, así que lo teórico es $0.92 \times 8 + 0.08 \times 53 = 11.6$
+ciclos y lo medido son 14.5. Los $\sim$3 ciclos de diferencia son arbitraje del
+bus y encolado, que el modelo analítico no incluye. Coincidir dentro de tres
+ciclos por dos caminos independientes es una comprobación cruzada, no una
+coincidencia.
+
+\medskip
+\textbf{Optimizar vuelve a la L2 menos útil.} Los dos contadores nuevos reparten
+los mismos ciclos de \textit{stall} según lo que hizo la L2, y suman exactamente
+el total ($2\,415 + 1\,381 = 3\,796$ en \nv{-O0}; $1\,757 + 1\,483 = 3\,240$ en
+\nv{-O2}), lo que sirve de comprobación. Con \nv{-O2} los \textit{stalls} que la
+L2 alcanza a atrapar bajan un 27\,\% y los que llegan hasta la memoria principal
+\textbf{suben} un 7\,\%: la proporción que llega a memoria pasa de poco más de
+un tercio a casi la mitad.
+
+Es la misma historia vista desde la jerarquía. El tráfico que la asignación de
+registros elimina es el del marco de pila: unas pocas palabras, siempre
+calientes, y cuando fallan es la L2 la que las tiene. Lo que queda son los
+arreglos, cuyos fallos de arranque la L2 tampoco tiene. Así que a medida que el
+compilador optimiza, \textbf{la L2 pierde utilidad relativa}: se queda sin los
+fallos que sabía atender. Concuerda con el barrido del equipo de arquitectura,
+donde la L2 vuelve \textit{más lentos} varios patrones sin reuso.
+
+\subsection{¿De dónde sale la mejora: de los registros o del empaquetado?}
+
+Los contadores permiten separarlo, y la respuesta es contundente.
+
+\textbf{Primero: \nv{-O2} no borra trabajo, lo cambia de sitio.}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{-O0} & \textbf{-O2} & \\
+\midrule
+Operaciones de memoria & 120\,029 & 45\,697 & \textbf{$-$74\,332} \\
+Operaciones que \textit{no} son de memoria & 133\,232 & 136\,962 & \textbf{$+$3\,730} \\
+Total & 253\,261 & 182\,659 & $-$70\,602 \\
+\bottomrule
+\end{tabular}
+\caption{Las operaciones de memoria que desaparecen son más que la reducción neta.}
+\end{table}
+
+Las operaciones de memoria que desaparecen (74\,332) son \textbf{más} que la
+reducción neta (70\,602), porque las que no son de memoria \textit{aumentan} en
+3\,730. No es una contradicción: es exactamente lo que hace la asignación de
+registros. Donde antes había un \nv{store} al marco y un \nv{load} de vuelta,
+ahora hay un registro vivo y, de vez en cuando, una operación de ALU extra para
+moverlo. Se cambia tráfico de memoria por trabajo de registro.
+
+\textbf{Segundo: la separación de efectos.} El procesador despacha un bundle por
+ciclo salvo \textit{stall}, y los \textit{stalls} son el 1.7\,\% de los ciclos,
+así que ahorrar ciclos es casi exactamente ahorrar bundles. Y como
+$\text{bundles} = \text{operaciones} / \text{ocupación}$, solo hay dos maneras:
+emitir menos operaciones, o meter más en cada bundle. Si se toman las
+operaciones de \nv{-O2} y se empaquetan con la ocupación de \nv{-O0}, salen
+387\,242 bundles; los reales son 373\,356:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & \textbf{Bundles} & \textbf{Del total ahorrado} \\
+\midrule
+Por emitir menos operaciones & 149\,678 & \textbf{91.5 \%} \\
+Por empaquetar mejor & 13\,886 & \textbf{8.5 \%} \\
+Total ahorrado & 163\,564 & 100 \% \\
+\bottomrule
+\end{tabular}
+\caption{Separación de efectos sobre los bundles ahorrados.}
+\end{table}
+
+\textbf{Nueve de cada diez ciclos que \nv{-O2} ahorra los ahorra por no ejecutar
+la operación, no por ejecutarla mejor.} La ocupación apenas se mueve: 0.472
+$\to$ 0.489 de 5 ranuras posibles. El calendarizador funciona, pero lo que mueve
+la aguja en este corpus es quitar accesos a memoria.
+
+\textbf{Tercero: por qué la tasa de aciertos empeora mientras el costo baja.}
+Visto en la tabla anterior, \nv{-O2} parece degradar la caché: la tasa de
+aciertos de L1 cae de 98.42\,\% a 96.35\,\%. La cuenta absoluta dice lo
+contrario:
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{-O0} & \textbf{-O2} & \\
+\midrule
+Aciertos L1 & 118\,134 & 44\,027 & $-$62.7 \% \\
+\textbf{Fallos L1 (absolutos)} & \textbf{1\,895} & \textbf{1\,670} & \textbf{$-$11.9 \%} \\
+\textbf{Ciclos de \textit{stall} por memoria} & \textbf{3\,796} & \textbf{3\,240} & \textbf{$-$14.6 \%} \\
+\bottomrule
+\end{tabular}
+\caption{La tasa empeora, el costo baja.}
+\end{table}
+
+De los 74\,332 accesos que desaparecen, \textbf{74\,107 --- el 99.70\,\% ---
+eran aciertos}. La asignación de registros se lleva justamente el tráfico fácil
+(el marco de pila, siempre en caché) y deja el que no se puede evitar. La tasa
+empeora porque el denominador perdió a sus miembros más fáciles, no porque la
+caché funcione peor. En una línea: \textbf{optimizar no degradó la caché, le
+quitó los aciertos gratis.}
+
+El salto de la tasa de fallos de escritura (3.67\,\% a 15.46\,\%) tiene la misma
+raíz más la política \textit{no-write-allocate}: un fallo de escritura no
+instala la línea, y en \nv{-O0} las escrituras al marco acertaban porque algún
+\nv{load} del marco ya la había traído. Al desaparecer esas lecturas, lo que
+queda son escrituras a arreglos cuya línea nadie trajo antes.
+
+\subsection{Ocupación por ranura: dónde queda el margen}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Ranura} & \textbf{-O0} & \textbf{-O1} & \textbf{-O2} \\
+\midrule
+S0 ALU-0 (la única que escribe banderas) & 92\,898 (36.7 \%) & 89\,387 (37.1 \%) & 96\,584 (52.9 \%) \\
+S1 ALU-1 & 5\,609 (2.2 \%) & 5\,072 (2.1 \%) & \textbf{5\,822 (3.2 \%)} \\
+S2 LSU (memoria) & 120\,029 (47.4 \%) & 111\,943 (46.4 \%) & 45\,697 (25.0 \%) \\
+S3 CRP (cripto) & 20 (0.0 \%) & 20 (0.0 \%) & 20 (0.0 \%) \\
+S4 BRU (saltos) & 34\,705 (13.7 \%) & 34\,688 (14.4 \%) & 34\,536 (18.9 \%) \\
+\bottomrule
+\end{tabular}
+\caption{Operaciones emitidas a cada ranura del bundle.}
+\end{table}
+
+El perfil de la carga \textbf{cambia de forma}, no solo de tamaño: en \nv{-O0} la
+ranura más usada es la de memoria (47.4\,\%) y en \nv{-O2} es la ALU-0
+(52.9\,\%). El compilador convirtió un programa limitado por memoria en uno
+limitado por ALU.
+
+Y ahí queda el margen: \textbf{S1, la segunda ALU, recibe el 3.2\,\% del
+trabajo} mientras S0 va al 52.9\,\%. Repartir entre las dos ALU es la
+optimización con más techo que le queda al compilador. La ocupación global sigue
+en 0.489 de 5: el 90\,\% de las ranuras del procesador viajan vacías. S3 casi no
+se usa por una razón legítima --- solo dos programas del corpus usan la unidad
+criptográfica.
+
+\subsection{Baterías de validación}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{7cm}r}
+\toprule
+\textbf{Comando} & \textbf{Qué comprueba} & \textbf{Resultado} \\
+\midrule
+\nv{make test} & errores, advertencias, ejecución y optimizaciones & 295 / 295 \\
+\nv{make prueba-ide} & núcleo del IDE (sugerencias, arreglos, clones) & 131 / 131 \\
+\nv{make prueba-rtl} & los programas en el RTL de CERBERO, más las seis pruebas del profesor y las de unrolling & 114 corridas, 0 fallos \\
+\nv{make medir-niveles} & equivalencia de \nv{-O0/-O1/-O2} sobre el corpus completo & 117 / 117 \\
+\bottomrule
+\end{tabular}
+\caption{Pruebas automáticas.}
+\end{table}
+
+Hay además dos herramientas de verificación más profunda que no entran en
+\nv{make test} y conviene correr antes de entregar:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{7.2cm}r}
+\toprule
+\textbf{Comando} & \textbf{Qué comprueba} & \textbf{Resultado} \\
+\midrule
+\nv{sh tools/verificar.sh} & las fases 1 a 4 sobre 26 programas, y compara la codificación binaria contra el ensamblador independiente \nv{cerbero\_asm.py} del proyecto de arquitectura & \textbf{26 idénticos bit a bit} \\
+\nv{sh tools/depurar.sh} & cada código de error y de advertencia por separado, \textit{sanitizers}, y \nv{valgrind} sobre doce programas & \textbf{todo en orden} \\
+\bottomrule
+\end{tabular}
+\caption{Verificación profunda.}
+\end{table}
+
+La primera es la que más vale para la integración entre los dos cursos: el
+ensamblador que valida es el de la arquitectura, escrito por separado y en otro
+lenguaje, y acepta el ensamblador que produce \nv{novac} \textbf{sin un solo bit
+de diferencia} en los 26 programas. Dos implementaciones independientes del
+mismo contrato del ISA coincidiendo exactamente es una comprobación cruzada
+difícil de conseguir por casualidad.
+
+\medskip
+\textbf{Un error que encontró \nv{valgrind} y que vale la pena contar.} La
+primera corrida de \nv{tools/depurar.sh} reportó \textbf{trece verificaciones
+fallidas}: doce eran \textit{Invalid read of size 1} en los doce programas de
+\nv{test/ejemplos/}, y una era la advertencia W008.
+
+El error de memoria era real. Las tablas \nv{accesos\_base} y
+\nv{accesos\_asignados} de \nv{codegen.c} guardan punteros \textbf{prestados} a
+los nombres de función del TAC, no copias, y son estáticas, así que sobreviven
+entre compilaciones. Con \nv{--sym}, \nv{main.c} genera un TAC aparte para
+calcular el layout de la tabla de símbolos, lo libera, y después llama al
+generador con el TAC real; la búsqueda de la función hacía \nv{strcmp} contra los
+punteros ya liberados.
+
+\begin{lstlisting}
+Invalid read of size 1
+   at strcmp
+   by registrar_accesos_temporales (codegen.c:864)
+   by codegen_generate_vliw (codegen.c:3218)
+   by main (main.c:914)
+ Address is 0 bytes inside a block of size 10 free'd
+   by tac_free (tac.c:144)
+   by main (main.c:638)      <- liberado aqui
+ Block was alloc'd at
+   by dup_str (tac.c:59)
+   by main (main.c:626)      <- creado aqui
+\end{lstlisting}
+
+\nv{codegen\_print\_allocation()} ya limpiaba esas tablas antes de generar; a
+\nv{codegen\_generate\_vliw()} le faltaba. El arreglo son tres líneas.
+
+Lo que hace instructivo el caso es \textbf{por qué no se notaba}: la memoria
+liberada casi siempre conserva los bytes viejos, así que la comparación falla
+igual que si la entrada no existiera y el compilador produce el código correcto.
+Pero es comportamiento indefinido: con otro estado del asignador el nombre
+podría coincidir y devolver las mediciones de la compilación anterior, o
+segmentar. Ninguna de las baterías de resultados lo habría detectado, porque
+todas comparan salidas y la salida era correcta. Hizo falta una herramienta que
+mirara la \textit{memoria} y no el resultado.
+
+La decimotercera no era del compilador:
+\nv{W008\_region\_segura\_llena.nv} necesita un programa tan grande que también
+se pasa de los 2\,048 bundles de IMEM, así que además de W008 dispara E410 y la
+compilación aborta a propósito. \nv{test/run\_tests.sh} ya compilaba ese caso con
+\nv{--calendario} para emitir la advertencia sin enlazar; a \nv{tools/depurar.sh}
+le faltaba la misma excepción.
+
+\section{Instrucciones de uso}
+\label{sec:uso}
+
+\subsection{Compilar el proyecto}
+\begin{lstlisting}
+$ make              # genera ./novac y ./novaide
+$ make test         # corre la bateria de pruebas
+\end{lstlisting}
+Requiere \nv{gcc}, \nv{make}, \nv{flex}, \nv{bison} y \nv{python3}. Para el RTL también
+\nv{iverilog}.
+
+\subsection{Usar el compilador}
+\begin{lstlisting}
+$ ./novac programa.nv -o programa.nvx        # compila (por defecto -O0)
+$ ./novac -O2 programa.nv -o programa.nvx    # nivel de optimizacion
+$ ./novac --ir -O2 programa.nv               # imprime el TAC
+$ ./novac --bloques programa.nv              # bloques basicos y CFG
+$ ./novac --vivacidad programa.nv            # analisis de vivacidad
+$ ./novac --asignacion -O2 programa.nv       # registros y spilling
+$ ./novac --calendario -O2 programa.nv       # bundles y razon de cada NOP
+$ ./novac --ciclos -O2 programa.nv           # simulador de ciclos
+$ ./novac --metricas -O2 programa.nv         # metricas antes / despues
+$ ./novac -O2 --unroll=4 programa.nv         # factor de unrolling manual
+$ ./novac -O2 --unroll=1 programa.nv         # -O2 sin desenrollar
+$ ./novac --asignacion -O2 programa.nv       # intervalos y registros asignados
+$ ./novac -s programa.nv                     # genera el ensamblador
+\end{lstlisting}
+
+\subsection{Usar el IDE}
+\begin{lstlisting}
+$ make ide          # arranca el servidor y abre http://127.0.0.1:8099/
+\end{lstlisting}
+Se escribe o abre un archivo \nv{.nv}, se elige el nivel \nv{-O0/-O1/-O2} y el factor de
+unrolling, y se pulsa \textit{Compilar}. \textit{Ejecutar RTL} compara \nv{-O0} con el nivel elegido.
+
+\subsection{Ejecutar en el procesador y repetir las mediciones}
+\begin{lstlisting}
+$ make prueba-rtl                  # programas en el RTL de CERBERO
+$ make medir-niveles               # tablas de la seccion de resultados
+$ sh test/run_rtl_test.sh ./novac programa.nv 110 ARQUITECTURA/src/cpu
+\end{lstlisting}
+El tercer argumento es el valor esperado de \nv{R6}.
+
+\section{Bitácora de actividades}
+
+\begin{center}
+\fcolorbox{red}{yellow!25}{\parbox{0.92\textwidth}{\centering\textbf{PENDIENTE
+ANTES DE ENTREGAR:} esta tabla está vacía. La especificación pide
+explícitamente «tabla de actividades por cada estudiante: bitácora con el total
+de horas trabajadas». Hay que llenar las fechas, las horas de cada integrante y
+los totales, y borrar este aviso.}}
+\end{center}
+
+\medskip
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{2.6cm}p{6.2cm}cccc}
+\toprule
+\textbf{Fecha} & \textbf{Actividad} & \textbf{Luis Diego} & \textbf{Joseph} & \textbf{Isaac} & \textbf{Total} \\
+\midrule
+ & Iteración 1: IDE (sugerencias, arreglos, errores, clones) & & & & \\
+ & Iteración 2: TAC y bloques básicos & & & & \\
+ & Iteración 3: vivacidad, DCE, unrolling, reordenamiento, \textit{spilling} & & & & \\
+ & Iteración 4: calendarización y empaquetado de \textit{bundles} & & & & \\
+ & Iteración 5: integración con caché y mediciones & & & & \\
+ & Pruebas y corrección de errores & & & & \\
+ & Documentación & & & & \\
+\midrule
+\multicolumn{2}{l}{\textbf{Total}} & & & & \\
+\bottomrule
+\end{tabular}
+\caption{Bitácora de horas por integrante.}
+\end{table}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+  \item Un compilador para un procesador VLIW tiene más responsabilidad que uno normal: como el
+        hardware no detecta riesgos, el compilador es quien garantiza que el programa sea correcto.
+  \item Las optimizaciones funcionan: con \nv{-O2} los ciclos reales bajaron 30,3\,\% en 39
+        programas y 22,0\,\% en las 15 pruebas obligatorias, y los accesos a memoria 61,9\,\%.
+  \item Ninguna optimización cambió un resultado: las 117 ejecuciones del corpus dan el mismo
+        \nv{R6} y la misma salida de \nv{scribe} en los tres niveles.
+  \item \textbf{Nueve de cada diez ciclos que se ahorran salen de no ejecutar la operación, no de
+        ejecutarla mejor} (91,5\,\% contra 8,5\,\%). La asignación de registros, que cambia tráfico
+        de memoria por trabajo de registro, pesa mucho más que el empaquetado de \textit{bundles}:
+        la ocupación apenas se mueve de 0,472 a 0,489 de cinco ranuras.
+  \item Las optimizaciones se ayudan entre sí: el desenrollado total más la propagación y el DCE
+        convirtieron un lazo en una constante.
+  \item Con caché, medir en el RTL es indispensable. El simulador del compilador no la modela, y
+        \nv{renombramiento\_waw} llega a \textbf{empeorar en \nv{-O1}} (277 a 313 ciclos) solo por
+        cómo cae la pila en las líneas de caché.
+  \item \textbf{Una optimización puede costar más de lo que ahorra en programas diminutos.}
+        \nv{asignacion\_presion} sube de 210 a 214 ciclos con \nv{-O2}: derrama once temporales y
+        en doscientos ciclos no alcanza a amortizarlos. El compilador no tiene hoy un modelo de
+        costo que se lo anticipe.
+  \item \textbf{El IPC no es una medida de velocidad.} Baja en nueve de las quince pruebas
+        mientras los ciclos bajan en catorce, porque una optimización que elimina instrucciones
+        baja el numerador más rápido que el denominador. Mide qué tan lleno va el pipeline, no
+        cuánto tarda el programa.
+  \item \textbf{Optimizar vuelve a la L2 menos útil.} Los \textit{stalls} que la L2 atrapa bajan
+        27\,\% y los que llegan a memoria principal suben 7\,\%: el tráfico que la asignación de
+        registros elimina es justamente el que la L2 sabía atender.
+  \item Las pruebas permitieron detectar y corregir errores reales: argumentos de llamadas
+        anidadas y de \nv{/} y \nv{\%} que se pisaban, un error en el renombrador, y un
+        \textbf{uso después de liberar} en \nv{codegen.c} que ninguna prueba de resultados podía
+        ver porque el resultado era correcto; hizo falta \nv{valgrind}.
+  \item \textbf{Las mediciones son reproducibles y deterministas.} Los 117 volcados de contadores
+        salieron idénticos entre dos corridas y entre dos equipos distintos, archivo por archivo.
+        Eso es lo que permite citar una cifra y esperar que otro la obtenga igual.
+\end{enumerate}
+
+\section{Sugerencias y recomendaciones}
+
+\begin{itemize}
+  \item Empezar temprano las pruebas en el RTL: los errores de calendarización solo aparecen ahí.
+  \item Probar siempre cada optimización contra \nv{-O0} y guardar los casos que fallaron como
+        pruebas permanentes.
+  \item \textbf{Correr \nv{valgrind} desde el principio, no al final.} El uso después de liberar de
+        \nv{codegen.c} estuvo presente durante iteraciones enteras sin que ninguna batería lo
+        notara, porque todas comparan salidas y la salida era correcta. Una prueba que mira la
+        memoria encuentra lo que una que mira el resultado no puede.
+  \item \textbf{Mejorar el modelo de costo del desenrollado.} En \nv{unroll\_grande} la heurística
+        elige un factor que da 3\,647 ciclos cuando \nv{--unroll=8} da 1\,331: pesa el crecimiento
+        del código más de lo que debería. En \nv{unroll\_variable\_400}, en cambio, acierta con el
+        óptimo. El modelo funciona con muchas vueltas y falla con pocas.
+  \item \textbf{Repartir el trabajo entre las dos ALU.} S1 recibe el 3,2\,\% de las operaciones
+        mientras S0 va al 52,9\,\%. Es la optimización con más techo que le queda al compilador:
+        la ocupación global sigue en 0,489 de cinco ranuras.
+  \item El lint del RTL (Verilator 5.020) falla con cuatro avisos en el archivo
+        \nv{eviction\_buffer.sv} de la arquitectura: dos de ancho en la línea 118
+        (\nv{ocupadas == ENTRIES}) y la 161 (\nv{idx = head\_idx + k}), y uno de \textit{latch}
+        inferido sobre \nv{es\_cabeza} en la 150. El del \textit{latch} es benigno ---la señal se
+        asigna y se lee dentro del mismo \nv{if}--- pero conviene inicializarla al principio del
+        \nv{always\_comb}, junto a las otras tres que sí se inicializan: cuesta menos arreglarlo
+        que explicarlo.
+  \item Como mejora futura: análisis de alias para poder eliminar \textit{stores} muertos, y un
+        modelo de caché dentro del simulador de ciclos, que hoy ni siquiera soporta la unidad
+        criptográfica.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{aho} A. Aho, M. Lam, R. Sethi, J. Ullman. \textit{Compilers: Principles, Techniques, and Tools}, 2.ª ed. Pearson, 2006.
+\bibitem{cooper} K. Cooper, L. Torczon. \textit{Engineering a Compiler}, 2.ª ed. Morgan Kaufmann, 2011.
+\bibitem{muchnick} S. Muchnick. \textit{Advanced Compiler Design and Implementation}. Morgan Kaufmann, 1997.
+\bibitem{hp} J. Hennessy, D. Patterson. \textit{Computer Architecture: A Quantitative Approach}, 6.ª ed. Morgan Kaufmann, 2017.
+\bibitem{fisher} J. Fisher, P. Faraboschi, C. Young. \textit{Embedded Computing: A VLIW Approach to Architecture, Compilers and Tools}. Morgan Kaufmann, 2005.
+\bibitem{chaitin} G. Chaitin et al. Register allocation via coloring. \textit{Computer Languages}, 6(1), 47--57, 1981.
+\bibitem{briggs} P. Briggs, K. Cooper, L. Torczon. Improvements to graph coloring register allocation. \textit{ACM TOPLAS}, 16(3), 428--455, 1994.
+\bibitem{roy} C. Roy, J. Cordy. A survey on software clone detection research. Queen's University, TR 2007-541, 2007.
+\bibitem{ccfinder} T. Kamiya, S. Kusumoto, K. Inoue. CCFinder: a multilinguistic token-based code clone detection system. \textit{IEEE Trans. Software Engineering}, 28(7), 2002.
+\bibitem{baker} B. Baker. On finding duplication and near-duplication in large software systems. \textit{WCRE}, 1995.
+\bibitem{esp} J. Leiton. \textit{Especificación del Proyecto Grupal II, CE1108 / CE4301}. TEC, 2026.
+\bibitem{flex} GNU Project. \textit{Flex} y \textit{Bison}, manuales oficiales. \url{https://www.gnu.org/software/bison/manual/}
+\end{thebibliography}
+
+\end{document}
+

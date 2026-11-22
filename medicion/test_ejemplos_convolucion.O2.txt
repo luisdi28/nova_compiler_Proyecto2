@@ -16,6 +16,8 @@ stall_por_miss 285
 stall_por_wb 0
 stall_por_raw 259
 stall_por_evict 0
+stall_l2_hit 96
+stall_l2_miss 189
 l1_load_hit 9531
 l1_load_miss 15
 l1_store_hit 2495
