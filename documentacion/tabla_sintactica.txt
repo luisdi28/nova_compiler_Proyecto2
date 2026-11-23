@@ -4,13 +4,13 @@ Grammar
 
     1 programa: importaciones_opt declaraciones_globales_opt
 
-    2 importaciones_opt: ε
+    2 importaciones_opt: %empty
     3                  | importaciones_opt importacion
 
     4 importacion: TK_IMPORTA TK_CADENA TK_PUNTO_COMA
     5            | TK_IMPORTA TK_CADENA TK_UT TK_IDENT TK_PUNTO_COMA
 
-    6 declaraciones_globales_opt: ε
+    6 declaraciones_globales_opt: %empty
     7                           | declaraciones_globales_opt declaracion_global
 
     8 declaracion_global: anotaciones privatum_opt decl_func
@@ -19,7 +19,7 @@ Grammar
    11                   | decl_var
    12                   | error
 
-   13 privatum_opt: ε
+   13 privatum_opt: %empty
    14             | TK_PRIVATUM
 
    15 anotaciones: anotacion
@@ -30,7 +30,7 @@ Grammar
 
    19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
 
-   20 parametros_opt: ε
+   20 parametros_opt: %empty
    21               | parametros
 
    22 parametros: parametro
@@ -45,7 +45,7 @@ Grammar
    28     | TK_TIPO_TEXTUS dims
    29     | TK_TIPO_NIHIL dims
 
-   30 dims: ε
+   30 dims: %empty
    31     | TK_COR_IZQ expresion TK_COR_DER
    32     | TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
@@ -60,7 +60,7 @@ Grammar
 
    40 bloque: TK_LLAVE_IZQ sentencias_opt TK_LLAVE_DER
 
-   41 sentencias_opt: ε
+   41 sentencias_opt: %empty
    42               | sentencias_opt sentencia
 
    43 sentencia: decl_var
@@ -78,10 +78,10 @@ Grammar
    55          | error
 
    56 fin_sent: TK_PUNTO_COMA
-   57         | ε
+   57         | %empty
 
    58 cierra_par: TK_PAR_DER
-   59           | ε
+   59           | %empty
 
    60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo fin_sent
    61         | TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent
@@ -110,7 +110,7 @@ Grammar
 
    78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par bloque cola_si
 
-   79 cola_si: ε
+   79 cola_si: %empty
    80        | TK_ALITER bloque
    81        | TK_SIN TK_PAR_IZQ expresion cierra_par bloque cola_si
 
@@ -133,7 +133,7 @@ Grammar
    91 llamada_expr: TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
    92             | TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
 
-   93 lista_argumentos: ε
+   93 lista_argumentos: %empty
    94                 | argumentos
 
    95 argumentos: expresion
@@ -386,7 +386,7 @@ Nonterminals, with rules where they appear
 
 State 0
 
-    0 $accept: • programa $end
+    0 $accept: . programa $end
 
     $default  reduce using rule 2 (importaciones_opt)
 
@@ -396,15 +396,15 @@ State 0
 
 State 1
 
-    0 $accept: programa • $end
+    0 $accept: programa . $end
 
     $end  shift, and go to state 3
 
 
 State 2
 
-    1 programa: importaciones_opt • declaraciones_globales_opt
-    3 importaciones_opt: importaciones_opt • importacion
+    1 programa: importaciones_opt . declaraciones_globales_opt
+    3 importaciones_opt: importaciones_opt . importacion
 
     TK_IMPORTA  shift, and go to state 4
 
@@ -416,30 +416,30 @@ State 2
 
 State 3
 
-    0 $accept: programa $end •
+    0 $accept: programa $end .
 
     $default  accept
 
 
 State 4
 
-    4 importacion: TK_IMPORTA • TK_CADENA TK_PUNTO_COMA
-    5            | TK_IMPORTA • TK_CADENA TK_UT TK_IDENT TK_PUNTO_COMA
+    4 importacion: TK_IMPORTA . TK_CADENA TK_PUNTO_COMA
+    5            | TK_IMPORTA . TK_CADENA TK_UT TK_IDENT TK_PUNTO_COMA
 
     TK_CADENA  shift, and go to state 7
 
 
 State 5
 
-    3 importaciones_opt: importaciones_opt importacion •
+    3 importaciones_opt: importaciones_opt importacion .
 
     $default  reduce using rule 3 (importaciones_opt)
 
 
 State 6
 
-    1 programa: importaciones_opt declaraciones_globales_opt •
-    7 declaraciones_globales_opt: declaraciones_globales_opt • declaracion_global
+    1 programa: importaciones_opt declaraciones_globales_opt .
+    7 declaraciones_globales_opt: declaraciones_globales_opt . declaracion_global
 
     error        shift, and go to state 8
     TK_VARIA     shift, and go to state 9
@@ -459,8 +459,8 @@ State 6
 
 State 7
 
-    4 importacion: TK_IMPORTA TK_CADENA • TK_PUNTO_COMA
-    5            | TK_IMPORTA TK_CADENA • TK_UT TK_IDENT TK_PUNTO_COMA
+    4 importacion: TK_IMPORTA TK_CADENA . TK_PUNTO_COMA
+    5            | TK_IMPORTA TK_CADENA . TK_UT TK_IDENT TK_PUNTO_COMA
 
     TK_UT          shift, and go to state 17
     TK_PUNTO_COMA  shift, and go to state 18
@@ -468,45 +468,45 @@ State 7
 
 State 8
 
-   12 declaracion_global: error •
+   12 declaracion_global: error .
 
     $default  reduce using rule 12 (declaracion_global)
 
 
 State 9
 
-   60 decl_var: TK_VARIA • TK_IDENT TK_DOS_PUNTOS tipo fin_sent
-   61         | TK_VARIA • TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent
+   60 decl_var: TK_VARIA . TK_IDENT TK_DOS_PUNTOS tipo fin_sent
+   61         | TK_VARIA . TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent
 
     TK_IDENT  shift, and go to state 19
 
 
 State 10
 
-   14 privatum_opt: TK_PRIVATUM •
+   14 privatum_opt: TK_PRIVATUM .
 
     $default  reduce using rule 14 (privatum_opt)
 
 
 State 11
 
-   17 anotacion: TK_ARROBA • TK_IDENT
-   18          | TK_ARROBA • TK_IDENT TK_PAR_IZQ TK_CADENA TK_PAR_DER
+   17 anotacion: TK_ARROBA . TK_IDENT
+   18          | TK_ARROBA . TK_IDENT TK_PAR_IZQ TK_CADENA TK_PAR_DER
 
     TK_IDENT  shift, and go to state 20
 
 
 State 12
 
-    7 declaraciones_globales_opt: declaraciones_globales_opt declaracion_global •
+    7 declaraciones_globales_opt: declaraciones_globales_opt declaracion_global .
 
     $default  reduce using rule 7 (declaraciones_globales_opt)
 
 
 State 13
 
-    9 declaracion_global: privatum_opt • decl_func
-   10                   | privatum_opt • decl_const
+    9 declaracion_global: privatum_opt . decl_func
+   10                   | privatum_opt . decl_const
 
     TK_FUNCTIO   shift, and go to state 21
     TK_CONSTANS  shift, and go to state 22
@@ -517,8 +517,8 @@ State 13
 
 State 14
 
-    8 declaracion_global: anotaciones • privatum_opt decl_func
-   16 anotaciones: anotaciones • anotacion
+    8 declaracion_global: anotaciones . privatum_opt decl_func
+   16 anotaciones: anotaciones . anotacion
 
     TK_PRIVATUM  shift, and go to state 10
     TK_ARROBA    shift, and go to state 11
@@ -531,44 +531,44 @@ State 14
 
 State 15
 
-   15 anotaciones: anotacion •
+   15 anotaciones: anotacion .
 
     $default  reduce using rule 15 (anotaciones)
 
 
 State 16
 
-   11 declaracion_global: decl_var •
+   11 declaracion_global: decl_var .
 
     $default  reduce using rule 11 (declaracion_global)
 
 
 State 17
 
-    5 importacion: TK_IMPORTA TK_CADENA TK_UT • TK_IDENT TK_PUNTO_COMA
+    5 importacion: TK_IMPORTA TK_CADENA TK_UT . TK_IDENT TK_PUNTO_COMA
 
     TK_IDENT  shift, and go to state 27
 
 
 State 18
 
-    4 importacion: TK_IMPORTA TK_CADENA TK_PUNTO_COMA •
+    4 importacion: TK_IMPORTA TK_CADENA TK_PUNTO_COMA .
 
     $default  reduce using rule 4 (importacion)
 
 
 State 19
 
-   60 decl_var: TK_VARIA TK_IDENT • TK_DOS_PUNTOS tipo fin_sent
-   61         | TK_VARIA TK_IDENT • TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent
+   60 decl_var: TK_VARIA TK_IDENT . TK_DOS_PUNTOS tipo fin_sent
+   61         | TK_VARIA TK_IDENT . TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent
 
     TK_DOS_PUNTOS  shift, and go to state 28
 
 
 State 20
 
-   17 anotacion: TK_ARROBA TK_IDENT •
-   18          | TK_ARROBA TK_IDENT • TK_PAR_IZQ TK_CADENA TK_PAR_DER
+   17 anotacion: TK_ARROBA TK_IDENT .
+   18          | TK_ARROBA TK_IDENT . TK_PAR_IZQ TK_CADENA TK_PAR_DER
 
     TK_PAR_IZQ  shift, and go to state 29
 
@@ -577,35 +577,35 @@ State 20
 
 State 21
 
-   19 decl_func: TK_FUNCTIO • TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
+   19 decl_func: TK_FUNCTIO . TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
 
     TK_IDENT  shift, and go to state 30
 
 
 State 22
 
-   25 decl_const: TK_CONSTANS • TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent
+   25 decl_const: TK_CONSTANS . TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent
 
     TK_IDENT  shift, and go to state 31
 
 
 State 23
 
-    9 declaracion_global: privatum_opt decl_func •
+    9 declaracion_global: privatum_opt decl_func .
 
     $default  reduce using rule 9 (declaracion_global)
 
 
 State 24
 
-   10 declaracion_global: privatum_opt decl_const •
+   10 declaracion_global: privatum_opt decl_const .
 
     $default  reduce using rule 10 (declaracion_global)
 
 
 State 25
 
-    8 declaracion_global: anotaciones privatum_opt • decl_func
+    8 declaracion_global: anotaciones privatum_opt . decl_func
 
     TK_FUNCTIO  shift, and go to state 21
 
@@ -614,22 +614,22 @@ State 25
 
 State 26
 
-   16 anotaciones: anotaciones anotacion •
+   16 anotaciones: anotaciones anotacion .
 
     $default  reduce using rule 16 (anotaciones)
 
 
 State 27
 
-    5 importacion: TK_IMPORTA TK_CADENA TK_UT TK_IDENT • TK_PUNTO_COMA
+    5 importacion: TK_IMPORTA TK_CADENA TK_UT TK_IDENT . TK_PUNTO_COMA
 
     TK_PUNTO_COMA  shift, and go to state 33
 
 
 State 28
 
-   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS • tipo fin_sent
-   61         | TK_VARIA TK_IDENT TK_DOS_PUNTOS • tipo TK_ASIGNA inicializador fin_sent
+   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS . tipo fin_sent
+   61         | TK_VARIA TK_IDENT TK_DOS_PUNTOS . tipo TK_ASIGNA inicializador fin_sent
 
     TK_TIPO_INTEGER  shift, and go to state 34
     TK_TIPO_VERITAS  shift, and go to state 35
@@ -641,42 +641,42 @@ State 28
 
 State 29
 
-   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ • TK_CADENA TK_PAR_DER
+   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ . TK_CADENA TK_PAR_DER
 
     TK_CADENA  shift, and go to state 39
 
 
 State 30
 
-   19 decl_func: TK_FUNCTIO TK_IDENT • TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT . TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
 
     TK_PAR_IZQ  shift, and go to state 40
 
 
 State 31
 
-   25 decl_const: TK_CONSTANS TK_IDENT • TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent
+   25 decl_const: TK_CONSTANS TK_IDENT . TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent
 
     TK_DOS_PUNTOS  shift, and go to state 41
 
 
 State 32
 
-    8 declaracion_global: anotaciones privatum_opt decl_func •
+    8 declaracion_global: anotaciones privatum_opt decl_func .
 
     $default  reduce using rule 8 (declaracion_global)
 
 
 State 33
 
-    5 importacion: TK_IMPORTA TK_CADENA TK_UT TK_IDENT TK_PUNTO_COMA •
+    5 importacion: TK_IMPORTA TK_CADENA TK_UT TK_IDENT TK_PUNTO_COMA .
 
     $default  reduce using rule 5 (importacion)
 
 
 State 34
 
-   26 tipo: TK_TIPO_INTEGER • dims
+   26 tipo: TK_TIPO_INTEGER . dims
 
     TK_COR_IZQ  shift, and go to state 42
 
@@ -687,7 +687,7 @@ State 34
 
 State 35
 
-   27 tipo: TK_TIPO_VERITAS • dims
+   27 tipo: TK_TIPO_VERITAS . dims
 
     TK_COR_IZQ  shift, and go to state 42
 
@@ -698,7 +698,7 @@ State 35
 
 State 36
 
-   28 tipo: TK_TIPO_TEXTUS • dims
+   28 tipo: TK_TIPO_TEXTUS . dims
 
     TK_COR_IZQ  shift, and go to state 42
 
@@ -709,7 +709,7 @@ State 36
 
 State 37
 
-   29 tipo: TK_TIPO_NIHIL • dims
+   29 tipo: TK_TIPO_NIHIL . dims
 
     TK_COR_IZQ  shift, and go to state 42
 
@@ -720,8 +720,8 @@ State 37
 
 State 38
 
-   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo • fin_sent
-   61         | TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo • TK_ASIGNA inicializador fin_sent
+   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo . fin_sent
+   61         | TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo . TK_ASIGNA inicializador fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
     TK_ASIGNA      shift, and go to state 48
@@ -733,14 +733,14 @@ State 38
 
 State 39
 
-   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ TK_CADENA • TK_PAR_DER
+   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ TK_CADENA . TK_PAR_DER
 
     TK_PAR_DER  shift, and go to state 50
 
 
 State 40
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ • parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ . parametros_opt TK_PAR_DER TK_FLECHA tipo bloque
 
     TK_IDENT  shift, and go to state 51
 
@@ -753,7 +753,7 @@ State 40
 
 State 41
 
-   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS • tipo TK_ASIGNA expresion fin_sent
+   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS . tipo TK_ASIGNA expresion fin_sent
 
     TK_TIPO_INTEGER  shift, and go to state 34
     TK_TIPO_VERITAS  shift, and go to state 35
@@ -765,8 +765,8 @@ State 41
 
 State 42
 
-   31 dims: TK_COR_IZQ • expresion TK_COR_DER
-   32     | TK_COR_IZQ • expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   31 dims: TK_COR_IZQ . expresion TK_COR_DER
+   32     | TK_COR_IZQ . expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -786,42 +786,42 @@ State 42
 
 State 43
 
-   26 tipo: TK_TIPO_INTEGER dims •
+   26 tipo: TK_TIPO_INTEGER dims .
 
     $default  reduce using rule 26 (tipo)
 
 
 State 44
 
-   27 tipo: TK_TIPO_VERITAS dims •
+   27 tipo: TK_TIPO_VERITAS dims .
 
     $default  reduce using rule 27 (tipo)
 
 
 State 45
 
-   28 tipo: TK_TIPO_TEXTUS dims •
+   28 tipo: TK_TIPO_TEXTUS dims .
 
     $default  reduce using rule 28 (tipo)
 
 
 State 46
 
-   29 tipo: TK_TIPO_NIHIL dims •
+   29 tipo: TK_TIPO_NIHIL dims .
 
     $default  reduce using rule 29 (tipo)
 
 
 State 47
 
-   56 fin_sent: TK_PUNTO_COMA •
+   56 fin_sent: TK_PUNTO_COMA .
 
     $default  reduce using rule 56 (fin_sent)
 
 
 State 48
 
-   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA • inicializador fin_sent
+   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA . inicializador fin_sent
 
     TK_IDENT      shift, and go to state 56
     TK_CADENA     shift, and go to state 57
@@ -844,36 +844,36 @@ State 48
 
 State 49
 
-   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo fin_sent •
+   60 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo fin_sent .
 
     $default  reduce using rule 60 (decl_var)
 
 
 State 50
 
-   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ TK_CADENA TK_PAR_DER •
+   18 anotacion: TK_ARROBA TK_IDENT TK_PAR_IZQ TK_CADENA TK_PAR_DER .
 
     $default  reduce using rule 18 (anotacion)
 
 
 State 51
 
-   24 parametro: TK_IDENT • TK_DOS_PUNTOS tipo_param
+   24 parametro: TK_IDENT . TK_DOS_PUNTOS tipo_param
 
     TK_DOS_PUNTOS  shift, and go to state 73
 
 
 State 52
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt • TK_PAR_DER TK_FLECHA tipo bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt . TK_PAR_DER TK_FLECHA tipo bloque
 
     TK_PAR_DER  shift, and go to state 74
 
 
 State 53
 
-   21 parametros_opt: parametros •
-   23 parametros: parametros • TK_COMA parametro
+   21 parametros_opt: parametros .
+   23 parametros: parametros . TK_COMA parametro
 
     TK_COMA  shift, and go to state 75
 
@@ -882,24 +882,24 @@ State 53
 
 State 54
 
-   22 parametros: parametro •
+   22 parametros: parametro .
 
     $default  reduce using rule 22 (parametros)
 
 
 State 55
 
-   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo • TK_ASIGNA expresion fin_sent
+   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo . TK_ASIGNA expresion fin_sent
 
     TK_ASIGNA  shift, and go to state 76
 
 
 State 56
 
-   91 llamada_expr: TK_IDENT • TK_PAR_IZQ lista_argumentos TK_PAR_DER
-   92             | TK_IDENT • TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
-  129 nombre_ref: TK_IDENT •
-  130           | TK_IDENT • TK_PUNTO TK_IDENT
+   91 llamada_expr: TK_IDENT . TK_PAR_IZQ lista_argumentos TK_PAR_DER
+   92             | TK_IDENT . TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
+  129 nombre_ref: TK_IDENT .
+  130           | TK_IDENT . TK_PUNTO TK_IDENT
 
     TK_PAR_IZQ  shift, and go to state 77
     TK_PUNTO    shift, and go to state 78
@@ -909,35 +909,35 @@ State 56
 
 State 57
 
-  122 expresion: TK_CADENA •
+  122 expresion: TK_CADENA .
 
     $default  reduce using rule 122 (expresion)
 
 
 State 58
 
-  121 expresion: TK_ENTERO •
+  121 expresion: TK_ENTERO .
 
     $default  reduce using rule 121 (expresion)
 
 
 State 59
 
-  123 expresion: TK_VERUM •
+  123 expresion: TK_VERUM .
 
     $default  reduce using rule 123 (expresion)
 
 
 State 60
 
-  124 expresion: TK_FALSUM •
+  124 expresion: TK_FALSUM .
 
     $default  reduce using rule 124 (expresion)
 
 
 State 61
 
-  119 expresion: TK_PAR_IZQ • expresion TK_PAR_DER
+  119 expresion: TK_PAR_IZQ . expresion TK_PAR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -957,7 +957,7 @@ State 61
 
 State 62
 
-  116 expresion: TK_MENOS • expresion
+  116 expresion: TK_MENOS . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -977,7 +977,7 @@ State 62
 
 State 63
 
-  117 expresion: TK_NON • expresion
+  117 expresion: TK_NON . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -997,7 +997,7 @@ State 63
 
 State 64
 
-  118 expresion: TK_NOT • expresion
+  118 expresion: TK_NOT . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1017,34 +1017,34 @@ State 64
 
 State 65
 
-  128 referencia: llamada_expr •
+  128 referencia: llamada_expr .
 
     $default  reduce using rule 128 (referencia)
 
 
 State 66
 
-   31 dims: TK_COR_IZQ expresion • TK_COR_DER
-   32     | TK_COR_IZQ expresion • TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   31 dims: TK_COR_IZQ expresion . TK_COR_DER
+   32     | TK_COR_IZQ expresion . TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_COR_DER      shift, and go to state 83
     TK_AUT          shift, and go to state 84
@@ -1070,16 +1070,16 @@ State 66
 
 State 67
 
-  120 expresion: referencia •
+  120 expresion: referencia .
 
     $default  reduce using rule 120 (expresion)
 
 
 State 68
 
-  125 referencia: nombre_ref •
-  126           | nombre_ref • TK_COR_IZQ expresion TK_COR_DER
-  127           | nombre_ref • TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+  125 referencia: nombre_ref .
+  126           | nombre_ref . TK_COR_IZQ expresion TK_COR_DER
+  127           | nombre_ref . TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 103
 
@@ -1088,8 +1088,8 @@ State 68
 
 State 69
 
-   64 lista_valores: TK_LLAVE_IZQ • TK_LLAVE_DER
-   65              | TK_LLAVE_IZQ • lista_inicializadores TK_LLAVE_DER
+   64 lista_valores: TK_LLAVE_IZQ . TK_LLAVE_DER
+   65              | TK_LLAVE_IZQ . lista_inicializadores TK_LLAVE_DER
 
     TK_IDENT      shift, and go to state 56
     TK_CADENA     shift, and go to state 57
@@ -1114,7 +1114,7 @@ State 69
 
 State 70
 
-   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador • fin_sent
+   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador . fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
 
@@ -1125,33 +1125,33 @@ State 70
 
 State 71
 
-   63 inicializador: lista_valores •
+   63 inicializador: lista_valores .
 
     $default  reduce using rule 63 (inicializador)
 
 
 State 72
 
-   62 inicializador: expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   62 inicializador: expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -1178,7 +1178,7 @@ State 72
 
 State 73
 
-   24 parametro: TK_IDENT TK_DOS_PUNTOS • tipo_param
+   24 parametro: TK_IDENT TK_DOS_PUNTOS . tipo_param
 
     TK_TIPO_INTEGER  shift, and go to state 108
     TK_TIPO_VERITAS  shift, and go to state 109
@@ -1190,14 +1190,14 @@ State 73
 
 State 74
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER • TK_FLECHA tipo bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER . TK_FLECHA tipo bloque
 
     TK_FLECHA  shift, and go to state 113
 
 
 State 75
 
-   23 parametros: parametros TK_COMA • parametro
+   23 parametros: parametros TK_COMA . parametro
 
     TK_IDENT  shift, and go to state 51
 
@@ -1206,7 +1206,7 @@ State 75
 
 State 76
 
-   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA • expresion fin_sent
+   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA . expresion fin_sent
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1226,7 +1226,7 @@ State 76
 
 State 77
 
-   91 llamada_expr: TK_IDENT TK_PAR_IZQ • lista_argumentos TK_PAR_DER
+   91 llamada_expr: TK_IDENT TK_PAR_IZQ . lista_argumentos TK_PAR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1250,34 +1250,34 @@ State 77
 
 State 78
 
-   92 llamada_expr: TK_IDENT TK_PUNTO • TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
-  130 nombre_ref: TK_IDENT TK_PUNTO • TK_IDENT
+   92 llamada_expr: TK_IDENT TK_PUNTO . TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
+  130 nombre_ref: TK_IDENT TK_PUNTO . TK_IDENT
 
     TK_IDENT  shift, and go to state 119
 
 
 State 79
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  119          | TK_PAR_IZQ expresion • TK_PAR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  119          | TK_PAR_IZQ expresion . TK_PAR_DER
 
     TK_PAR_DER      shift, and go to state 120
     TK_AUT          shift, and go to state 84
@@ -1303,86 +1303,86 @@ State 79
 
 State 80
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  116          | TK_MENOS expresion •
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  116          | TK_MENOS expresion .
 
     $default  reduce using rule 116 (expresion)
 
 
 State 81
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  117          | TK_NON expresion •
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  117          | TK_NON expresion .
 
     $default  reduce using rule 117 (expresion)
 
 
 State 82
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  118          | TK_NOT expresion •
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  118          | TK_NOT expresion .
 
     $default  reduce using rule 118 (expresion)
 
 
 State 83
 
-   31 dims: TK_COR_IZQ expresion TK_COR_DER •
-   32     | TK_COR_IZQ expresion TK_COR_DER • TK_COR_IZQ expresion TK_COR_DER
+   31 dims: TK_COR_IZQ expresion TK_COR_DER .
+   32     | TK_COR_IZQ expresion TK_COR_DER . TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 121
 
@@ -1391,7 +1391,7 @@ State 83
 
 State 84
 
-   97 expresion: expresion TK_AUT • expresion
+   97 expresion: expresion TK_AUT . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1411,7 +1411,7 @@ State 84
 
 State 85
 
-   98 expresion: expresion TK_ET • expresion
+   98 expresion: expresion TK_ET . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1431,7 +1431,7 @@ State 85
 
 State 86
 
-   99 expresion: expresion TK_BARRA • expresion
+   99 expresion: expresion TK_BARRA . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1451,7 +1451,7 @@ State 86
 
 State 87
 
-  100 expresion: expresion TK_XOR • expresion
+  100 expresion: expresion TK_XOR . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1471,7 +1471,7 @@ State 87
 
 State 88
 
-  101 expresion: expresion TK_AMPERSAND • expresion
+  101 expresion: expresion TK_AMPERSAND . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1491,7 +1491,7 @@ State 88
 
 State 89
 
-  102 expresion: expresion TK_IGUAL • expresion
+  102 expresion: expresion TK_IGUAL . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1511,7 +1511,7 @@ State 89
 
 State 90
 
-  103 expresion: expresion TK_DIFERENTE • expresion
+  103 expresion: expresion TK_DIFERENTE . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1531,7 +1531,7 @@ State 90
 
 State 91
 
-  104 expresion: expresion TK_MENOR • expresion
+  104 expresion: expresion TK_MENOR . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1551,7 +1551,7 @@ State 91
 
 State 92
 
-  105 expresion: expresion TK_MENOR_IGUAL • expresion
+  105 expresion: expresion TK_MENOR_IGUAL . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1571,7 +1571,7 @@ State 92
 
 State 93
 
-  106 expresion: expresion TK_MAYOR • expresion
+  106 expresion: expresion TK_MAYOR . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1591,7 +1591,7 @@ State 93
 
 State 94
 
-  107 expresion: expresion TK_MAYOR_IGUAL • expresion
+  107 expresion: expresion TK_MAYOR_IGUAL . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1611,7 +1611,7 @@ State 94
 
 State 95
 
-  108 expresion: expresion TK_DESP_IZQ • expresion
+  108 expresion: expresion TK_DESP_IZQ . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1631,7 +1631,7 @@ State 95
 
 State 96
 
-  109 expresion: expresion TK_DESP_DER • expresion
+  109 expresion: expresion TK_DESP_DER . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1651,7 +1651,7 @@ State 96
 
 State 97
 
-  110 expresion: expresion TK_DESP_LOG • expresion
+  110 expresion: expresion TK_DESP_LOG . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1671,7 +1671,7 @@ State 97
 
 State 98
 
-  111 expresion: expresion TK_MAS • expresion
+  111 expresion: expresion TK_MAS . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1691,7 +1691,7 @@ State 98
 
 State 99
 
-  112 expresion: expresion TK_MENOS • expresion
+  112 expresion: expresion TK_MENOS . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1711,7 +1711,7 @@ State 99
 
 State 100
 
-  113 expresion: expresion TK_POR • expresion
+  113 expresion: expresion TK_POR . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1731,7 +1731,7 @@ State 100
 
 State 101
 
-  114 expresion: expresion TK_ENTRE • expresion
+  114 expresion: expresion TK_ENTRE . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1751,7 +1751,7 @@ State 101
 
 State 102
 
-  115 expresion: expresion TK_MODULO • expresion
+  115 expresion: expresion TK_MODULO . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1771,8 +1771,8 @@ State 102
 
 State 103
 
-  126 referencia: nombre_ref TK_COR_IZQ • expresion TK_COR_DER
-  127           | nombre_ref TK_COR_IZQ • expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+  126 referencia: nombre_ref TK_COR_IZQ . expresion TK_COR_DER
+  127           | nombre_ref TK_COR_IZQ . expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -1792,22 +1792,22 @@ State 103
 
 State 104
 
-   64 lista_valores: TK_LLAVE_IZQ TK_LLAVE_DER •
+   64 lista_valores: TK_LLAVE_IZQ TK_LLAVE_DER .
 
     $default  reduce using rule 64 (lista_valores)
 
 
 State 105
 
-   66 lista_inicializadores: inicializador •
+   66 lista_inicializadores: inicializador .
 
     $default  reduce using rule 66 (lista_inicializadores)
 
 
 State 106
 
-   65 lista_valores: TK_LLAVE_IZQ lista_inicializadores • TK_LLAVE_DER
-   67 lista_inicializadores: lista_inicializadores • TK_COMA inicializador
+   65 lista_valores: TK_LLAVE_IZQ lista_inicializadores . TK_LLAVE_DER
+   67 lista_inicializadores: lista_inicializadores . TK_COMA inicializador
 
     TK_LLAVE_DER  shift, and go to state 142
     TK_COMA       shift, and go to state 143
@@ -1815,14 +1815,14 @@ State 106
 
 State 107
 
-   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent •
+   61 decl_var: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA inicializador fin_sent .
 
     $default  reduce using rule 61 (decl_var)
 
 
 State 108
 
-   33 tipo_param: TK_TIPO_INTEGER • dims_param
+   33 tipo_param: TK_TIPO_INTEGER . dims_param
 
     TK_COR_IZQ  shift, and go to state 144
 
@@ -1834,7 +1834,7 @@ State 108
 
 State 109
 
-   34 tipo_param: TK_TIPO_VERITAS • dims_param
+   34 tipo_param: TK_TIPO_VERITAS . dims_param
 
     TK_COR_IZQ  shift, and go to state 144
 
@@ -1846,7 +1846,7 @@ State 109
 
 State 110
 
-   35 tipo_param: TK_TIPO_TEXTUS • dims_param
+   35 tipo_param: TK_TIPO_TEXTUS . dims_param
 
     TK_COR_IZQ  shift, and go to state 144
 
@@ -1858,7 +1858,7 @@ State 110
 
 State 111
 
-   36 tipo_param: TK_TIPO_NIHIL • dims_param
+   36 tipo_param: TK_TIPO_NIHIL . dims_param
 
     TK_COR_IZQ  shift, and go to state 144
 
@@ -1870,14 +1870,14 @@ State 111
 
 State 112
 
-   24 parametro: TK_IDENT TK_DOS_PUNTOS tipo_param •
+   24 parametro: TK_IDENT TK_DOS_PUNTOS tipo_param .
 
     $default  reduce using rule 24 (parametro)
 
 
 State 113
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA • tipo bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA . tipo bloque
 
     TK_TIPO_INTEGER  shift, and go to state 34
     TK_TIPO_VERITAS  shift, and go to state 35
@@ -1889,33 +1889,33 @@ State 113
 
 State 114
 
-   23 parametros: parametros TK_COMA parametro •
+   23 parametros: parametros TK_COMA parametro .
 
     $default  reduce using rule 23 (parametros)
 
 
 State 115
 
-   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion • fin_sent
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion . fin_sent
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PUNTO_COMA   shift, and go to state 47
     TK_AUT          shift, and go to state 84
@@ -1945,15 +1945,15 @@ State 115
 
 State 116
 
-   91 llamada_expr: TK_IDENT TK_PAR_IZQ lista_argumentos • TK_PAR_DER
+   91 llamada_expr: TK_IDENT TK_PAR_IZQ lista_argumentos . TK_PAR_DER
 
     TK_PAR_DER  shift, and go to state 152
 
 
 State 117
 
-   94 lista_argumentos: argumentos •
-   96 argumentos: argumentos • TK_COMA expresion
+   94 lista_argumentos: argumentos .
+   96 argumentos: argumentos . TK_COMA expresion
 
     TK_COMA  shift, and go to state 153
 
@@ -1962,26 +1962,26 @@ State 117
 
 State 118
 
-   95 argumentos: expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   95 argumentos: expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -2008,8 +2008,8 @@ State 118
 
 State 119
 
-   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT • TK_PAR_IZQ lista_argumentos TK_PAR_DER
-  130 nombre_ref: TK_IDENT TK_PUNTO TK_IDENT •
+   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT . TK_PAR_IZQ lista_argumentos TK_PAR_DER
+  130 nombre_ref: TK_IDENT TK_PUNTO TK_IDENT .
 
     TK_PAR_IZQ  shift, and go to state 154
 
@@ -2018,14 +2018,14 @@ State 119
 
 State 120
 
-  119 expresion: TK_PAR_IZQ expresion TK_PAR_DER •
+  119 expresion: TK_PAR_IZQ expresion TK_PAR_DER .
 
     $default  reduce using rule 119 (expresion)
 
 
 State 121
 
-   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ • expresion TK_COR_DER
+   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ . expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -2045,26 +2045,26 @@ State 121
 
 State 122
 
-   97 expresion: expresion • TK_AUT expresion
-   97          | expresion TK_AUT expresion •
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   97          | expresion TK_AUT expresion .
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_ET           shift, and go to state 85
     TK_BARRA        shift, and go to state 86
@@ -2090,26 +2090,26 @@ State 122
 
 State 123
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   98          | expresion TK_ET expresion •
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   98          | expresion TK_ET expresion .
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_BARRA        shift, and go to state 86
     TK_XOR          shift, and go to state 87
@@ -2134,26 +2134,26 @@ State 123
 
 State 124
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-   99          | expresion TK_BARRA expresion •
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+   99          | expresion TK_BARRA expresion .
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_XOR          shift, and go to state 87
     TK_AMPERSAND    shift, and go to state 88
@@ -2177,26 +2177,26 @@ State 124
 
 State 125
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  100          | expresion TK_XOR expresion •
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  100          | expresion TK_XOR expresion .
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AMPERSAND    shift, and go to state 88
     TK_IGUAL        shift, and go to state 89
@@ -2219,26 +2219,26 @@ State 125
 
 State 126
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  101          | expresion TK_AMPERSAND expresion •
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  101          | expresion TK_AMPERSAND expresion .
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_IGUAL        shift, and go to state 89
     TK_DIFERENTE    shift, and go to state 90
@@ -2260,26 +2260,26 @@ State 126
 
 State 127
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  102          | expresion TK_IGUAL expresion •
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  102          | expresion TK_IGUAL expresion .
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_MENOR        shift, and go to state 91
     TK_MENOR_IGUAL  shift, and go to state 92
@@ -2299,26 +2299,26 @@ State 127
 
 State 128
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  103          | expresion TK_DIFERENTE expresion •
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  103          | expresion TK_DIFERENTE expresion .
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_MENOR        shift, and go to state 91
     TK_MENOR_IGUAL  shift, and go to state 92
@@ -2338,26 +2338,26 @@ State 128
 
 State 129
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  104          | expresion TK_MENOR expresion •
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  104          | expresion TK_MENOR expresion .
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_DESP_IZQ  shift, and go to state 95
     TK_DESP_DER  shift, and go to state 96
@@ -2373,26 +2373,26 @@ State 129
 
 State 130
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  105          | expresion TK_MENOR_IGUAL expresion •
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  105          | expresion TK_MENOR_IGUAL expresion .
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_DESP_IZQ  shift, and go to state 95
     TK_DESP_DER  shift, and go to state 96
@@ -2408,26 +2408,26 @@ State 130
 
 State 131
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  106          | expresion TK_MAYOR expresion •
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  106          | expresion TK_MAYOR expresion .
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_DESP_IZQ  shift, and go to state 95
     TK_DESP_DER  shift, and go to state 96
@@ -2443,26 +2443,26 @@ State 131
 
 State 132
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  107          | expresion TK_MAYOR_IGUAL expresion •
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  107          | expresion TK_MAYOR_IGUAL expresion .
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_DESP_IZQ  shift, and go to state 95
     TK_DESP_DER  shift, and go to state 96
@@ -2478,26 +2478,26 @@ State 132
 
 State 133
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  108          | expresion TK_DESP_IZQ expresion •
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  108          | expresion TK_DESP_IZQ expresion .
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_MAS     shift, and go to state 98
     TK_MENOS   shift, and go to state 99
@@ -2510,26 +2510,26 @@ State 133
 
 State 134
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  109          | expresion TK_DESP_DER expresion •
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  109          | expresion TK_DESP_DER expresion .
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_MAS     shift, and go to state 98
     TK_MENOS   shift, and go to state 99
@@ -2542,26 +2542,26 @@ State 134
 
 State 135
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  110          | expresion TK_DESP_LOG expresion •
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  110          | expresion TK_DESP_LOG expresion .
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_MAS     shift, and go to state 98
     TK_MENOS   shift, and go to state 99
@@ -2574,26 +2574,26 @@ State 135
 
 State 136
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  111          | expresion TK_MAS expresion •
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  111          | expresion TK_MAS expresion .
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_POR     shift, and go to state 100
     TK_ENTRE   shift, and go to state 101
@@ -2604,26 +2604,26 @@ State 136
 
 State 137
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  112          | expresion TK_MENOS expresion •
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  112          | expresion TK_MENOS expresion .
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_POR     shift, and go to state 100
     TK_ENTRE   shift, and go to state 101
@@ -2634,105 +2634,105 @@ State 137
 
 State 138
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  113          | expresion TK_POR expresion •
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  113          | expresion TK_POR expresion .
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     $default  reduce using rule 113 (expresion)
 
 
 State 139
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  114          | expresion TK_ENTRE expresion •
-  115          | expresion • TK_MODULO expresion
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  114          | expresion TK_ENTRE expresion .
+  115          | expresion . TK_MODULO expresion
 
     $default  reduce using rule 114 (expresion)
 
 
 State 140
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  115          | expresion TK_MODULO expresion •
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  115          | expresion TK_MODULO expresion .
 
     $default  reduce using rule 115 (expresion)
 
 
 State 141
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  126 referencia: nombre_ref TK_COR_IZQ expresion • TK_COR_DER
-  127           | nombre_ref TK_COR_IZQ expresion • TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  126 referencia: nombre_ref TK_COR_IZQ expresion . TK_COR_DER
+  127           | nombre_ref TK_COR_IZQ expresion . TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_DER      shift, and go to state 156
     TK_AUT          shift, and go to state 84
@@ -2758,14 +2758,14 @@ State 141
 
 State 142
 
-   65 lista_valores: TK_LLAVE_IZQ lista_inicializadores TK_LLAVE_DER •
+   65 lista_valores: TK_LLAVE_IZQ lista_inicializadores TK_LLAVE_DER .
 
     $default  reduce using rule 65 (lista_valores)
 
 
 State 143
 
-   67 lista_inicializadores: lista_inicializadores TK_COMA • inicializador
+   67 lista_inicializadores: lista_inicializadores TK_COMA . inicializador
 
     TK_IDENT      shift, and go to state 56
     TK_CADENA     shift, and go to state 57
@@ -2788,10 +2788,10 @@ State 143
 
 State 144
 
-   31 dims: TK_COR_IZQ • expresion TK_COR_DER
-   32     | TK_COR_IZQ • expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
-   38 dims_param: TK_COR_IZQ • TK_COR_DER
-   39           | TK_COR_IZQ • TK_COR_DER TK_COR_IZQ TK_COR_DER
+   31 dims: TK_COR_IZQ . expresion TK_COR_DER
+   32     | TK_COR_IZQ . expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   38 dims_param: TK_COR_IZQ . TK_COR_DER
+   39           | TK_COR_IZQ . TK_COR_DER TK_COR_IZQ TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -2812,42 +2812,42 @@ State 144
 
 State 145
 
-   37 dims_param: dims •
+   37 dims_param: dims .
 
     $default  reduce using rule 37 (dims_param)
 
 
 State 146
 
-   33 tipo_param: TK_TIPO_INTEGER dims_param •
+   33 tipo_param: TK_TIPO_INTEGER dims_param .
 
     $default  reduce using rule 33 (tipo_param)
 
 
 State 147
 
-   34 tipo_param: TK_TIPO_VERITAS dims_param •
+   34 tipo_param: TK_TIPO_VERITAS dims_param .
 
     $default  reduce using rule 34 (tipo_param)
 
 
 State 148
 
-   35 tipo_param: TK_TIPO_TEXTUS dims_param •
+   35 tipo_param: TK_TIPO_TEXTUS dims_param .
 
     $default  reduce using rule 35 (tipo_param)
 
 
 State 149
 
-   36 tipo_param: TK_TIPO_NIHIL dims_param •
+   36 tipo_param: TK_TIPO_NIHIL dims_param .
 
     $default  reduce using rule 36 (tipo_param)
 
 
 State 150
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo • bloque
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo . bloque
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -2856,21 +2856,21 @@ State 150
 
 State 151
 
-   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent •
+   25 decl_const: TK_CONSTANS TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion fin_sent .
 
     $default  reduce using rule 25 (decl_const)
 
 
 State 152
 
-   91 llamada_expr: TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER •
+   91 llamada_expr: TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER .
 
     $default  reduce using rule 91 (llamada_expr)
 
 
 State 153
 
-   96 argumentos: argumentos TK_COMA • expresion
+   96 argumentos: argumentos TK_COMA . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -2890,7 +2890,7 @@ State 153
 
 State 154
 
-   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ • lista_argumentos TK_PAR_DER
+   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ . lista_argumentos TK_PAR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -2914,26 +2914,26 @@ State 154
 
 State 155
 
-   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion • TK_COR_DER
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion . TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_COR_DER      shift, and go to state 163
     TK_AUT          shift, and go to state 84
@@ -2959,8 +2959,8 @@ State 155
 
 State 156
 
-  126 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER •
-  127           | nombre_ref TK_COR_IZQ expresion TK_COR_DER • TK_COR_IZQ expresion TK_COR_DER
+  126 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER .
+  127           | nombre_ref TK_COR_IZQ expresion TK_COR_DER . TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 164
 
@@ -2969,15 +2969,15 @@ State 156
 
 State 157
 
-   67 lista_inicializadores: lista_inicializadores TK_COMA inicializador •
+   67 lista_inicializadores: lista_inicializadores TK_COMA inicializador .
 
     $default  reduce using rule 67 (lista_inicializadores)
 
 
 State 158
 
-   38 dims_param: TK_COR_IZQ TK_COR_DER •
-   39           | TK_COR_IZQ TK_COR_DER • TK_COR_IZQ TK_COR_DER
+   38 dims_param: TK_COR_IZQ TK_COR_DER .
+   39           | TK_COR_IZQ TK_COR_DER . TK_COR_IZQ TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 165
 
@@ -2986,7 +2986,7 @@ State 158
 
 State 159
 
-   40 bloque: TK_LLAVE_IZQ • sentencias_opt TK_LLAVE_DER
+   40 bloque: TK_LLAVE_IZQ . sentencias_opt TK_LLAVE_DER
 
     $default  reduce using rule 41 (sentencias_opt)
 
@@ -2995,33 +2995,33 @@ State 159
 
 State 160
 
-   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque •
+   19 decl_func: TK_FUNCTIO TK_IDENT TK_PAR_IZQ parametros_opt TK_PAR_DER TK_FLECHA tipo bloque .
 
     $default  reduce using rule 19 (decl_func)
 
 
 State 161
 
-   96 argumentos: argumentos TK_COMA expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   96 argumentos: argumentos TK_COMA expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -3048,21 +3048,21 @@ State 161
 
 State 162
 
-   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos • TK_PAR_DER
+   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos . TK_PAR_DER
 
     TK_PAR_DER  shift, and go to state 167
 
 
 State 163
 
-   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER •
+   32 dims: TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER .
 
     $default  reduce using rule 32 (dims)
 
 
 State 164
 
-  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ • expresion TK_COR_DER
+  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ . expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3082,15 +3082,15 @@ State 164
 
 State 165
 
-   39 dims_param: TK_COR_IZQ TK_COR_DER TK_COR_IZQ • TK_COR_DER
+   39 dims_param: TK_COR_IZQ TK_COR_DER TK_COR_IZQ . TK_COR_DER
 
     TK_COR_DER  shift, and go to state 169
 
 
 State 166
 
-   40 bloque: TK_LLAVE_IZQ sentencias_opt • TK_LLAVE_DER
-   42 sentencias_opt: sentencias_opt • sentencia
+   40 bloque: TK_LLAVE_IZQ sentencias_opt . TK_LLAVE_DER
+   42 sentencias_opt: sentencias_opt . sentencia
 
     error         shift, and go to state 170
     TK_IDENT      shift, and go to state 171
@@ -3124,33 +3124,33 @@ State 166
 
 State 167
 
-   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER •
+   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER .
 
     $default  reduce using rule 92 (llamada_expr)
 
 
 State 168
 
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
-  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion • TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
+  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion . TK_COR_DER
 
     TK_COR_DER      shift, and go to state 194
     TK_AUT          shift, and go to state 84
@@ -3176,15 +3176,15 @@ State 168
 
 State 169
 
-   39 dims_param: TK_COR_IZQ TK_COR_DER TK_COR_IZQ TK_COR_DER •
+   39 dims_param: TK_COR_IZQ TK_COR_DER TK_COR_IZQ TK_COR_DER .
 
     $default  reduce using rule 39 (dims_param)
 
 
 State 170
 
-   54 sentencia: error • TK_PUNTO_COMA
-   55          | error •
+   54 sentencia: error . TK_PUNTO_COMA
+   55          | error .
 
     TK_PUNTO_COMA  shift, and go to state 195
 
@@ -3193,11 +3193,11 @@ State 170
 
 State 171
 
-   75 designador: TK_IDENT •
-   76           | TK_IDENT • TK_COR_IZQ expresion TK_COR_DER
-   77           | TK_IDENT • TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
-   91 llamada_expr: TK_IDENT • TK_PAR_IZQ lista_argumentos TK_PAR_DER
-   92             | TK_IDENT • TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
+   75 designador: TK_IDENT .
+   76           | TK_IDENT . TK_COR_IZQ expresion TK_COR_DER
+   77           | TK_IDENT . TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   91 llamada_expr: TK_IDENT . TK_PAR_IZQ lista_argumentos TK_PAR_DER
+   92             | TK_IDENT . TK_PUNTO TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
 
     TK_PAR_IZQ  shift, and go to state 77
     TK_COR_IZQ  shift, and go to state 196
@@ -3208,8 +3208,8 @@ State 171
 
 State 172
 
-   86 sent_redde: TK_REDDE • TK_PUNTO_COMA
-   87           | TK_REDDE • expresion fin_sent
+   86 sent_redde: TK_REDDE . TK_PUNTO_COMA
+   87           | TK_REDDE . expresion fin_sent
 
     TK_IDENT       shift, and go to state 56
     TK_CADENA      shift, and go to state 57
@@ -3230,28 +3230,28 @@ State 172
 
 State 173
 
-   78 sent_si: TK_SI • TK_PAR_IZQ expresion cierra_par bloque cola_si
+   78 sent_si: TK_SI . TK_PAR_IZQ expresion cierra_par bloque cola_si
 
     TK_PAR_IZQ  shift, and go to state 200
 
 
 State 174
 
-   82 sent_dum: TK_DUM • TK_PAR_IZQ expresion cierra_par bloque
+   82 sent_dum: TK_DUM . TK_PAR_IZQ expresion cierra_par bloque
 
     TK_PAR_IZQ  shift, and go to state 201
 
 
 State 175
 
-   83 sent_per: TK_PER • TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
+   83 sent_per: TK_PER . TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
 
     TK_PAR_IZQ  shift, and go to state 202
 
 
 State 176
 
-   88 sent_rumpe: TK_RUMPE • fin_sent
+   88 sent_rumpe: TK_RUMPE . fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
 
@@ -3262,7 +3262,7 @@ State 176
 
 State 177
 
-   89 sent_perge: TK_PERGE • fin_sent
+   89 sent_perge: TK_PERGE . fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
 
@@ -3273,49 +3273,49 @@ State 177
 
 State 178
 
-   40 bloque: TK_LLAVE_IZQ sentencias_opt TK_LLAVE_DER •
+   40 bloque: TK_LLAVE_IZQ sentencias_opt TK_LLAVE_DER .
 
     $default  reduce using rule 40 (bloque)
 
 
 State 179
 
-   44 sentencia: decl_const •
+   44 sentencia: decl_const .
 
     $default  reduce using rule 44 (sentencia)
 
 
 State 180
 
-   53 sentencia: bloque •
+   53 sentencia: bloque .
 
     $default  reduce using rule 53 (sentencia)
 
 
 State 181
 
-   42 sentencias_opt: sentencias_opt sentencia •
+   42 sentencias_opt: sentencias_opt sentencia .
 
     $default  reduce using rule 42 (sentencias_opt)
 
 
 State 182
 
-   43 sentencia: decl_var •
+   43 sentencia: decl_var .
 
     $default  reduce using rule 43 (sentencia)
 
 
 State 183
 
-   45 sentencia: sent_asignacion •
+   45 sentencia: sent_asignacion .
 
     $default  reduce using rule 45 (sentencia)
 
 
 State 184
 
-   68 sent_asignacion: asignacion • fin_sent
+   68 sent_asignacion: asignacion . fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
 
@@ -3326,12 +3326,12 @@ State 184
 
 State 185
 
-   69 asignacion: designador • TK_ASIGNA expresion
-   70           | designador • TK_ASIGNA_MAS expresion
-   71           | designador • TK_ASIGNA_MENOS expresion
-   72           | designador • TK_ASIGNA_POR expresion
-   73           | designador • TK_ASIGNA_ENTRE expresion
-   74           | designador • TK_ASIGNA_MODULO expresion
+   69 asignacion: designador . TK_ASIGNA expresion
+   70           | designador . TK_ASIGNA_MAS expresion
+   71           | designador . TK_ASIGNA_MENOS expresion
+   72           | designador . TK_ASIGNA_POR expresion
+   73           | designador . TK_ASIGNA_ENTRE expresion
+   74           | designador . TK_ASIGNA_MODULO expresion
 
     TK_ASIGNA         shift, and go to state 206
     TK_ASIGNA_MAS     shift, and go to state 207
@@ -3343,56 +3343,56 @@ State 185
 
 State 186
 
-   46 sentencia: sent_si •
+   46 sentencia: sent_si .
 
     $default  reduce using rule 46 (sentencia)
 
 
 State 187
 
-   47 sentencia: sent_dum •
+   47 sentencia: sent_dum .
 
     $default  reduce using rule 47 (sentencia)
 
 
 State 188
 
-   48 sentencia: sent_per •
+   48 sentencia: sent_per .
 
     $default  reduce using rule 48 (sentencia)
 
 
 State 189
 
-   49 sentencia: sent_redde •
+   49 sentencia: sent_redde .
 
     $default  reduce using rule 49 (sentencia)
 
 
 State 190
 
-   50 sentencia: sent_rumpe •
+   50 sentencia: sent_rumpe .
 
     $default  reduce using rule 50 (sentencia)
 
 
 State 191
 
-   51 sentencia: sent_perge •
+   51 sentencia: sent_perge .
 
     $default  reduce using rule 51 (sentencia)
 
 
 State 192
 
-   52 sentencia: sent_llamada •
+   52 sentencia: sent_llamada .
 
     $default  reduce using rule 52 (sentencia)
 
 
 State 193
 
-   90 sent_llamada: llamada_expr • fin_sent
+   90 sent_llamada: llamada_expr . fin_sent
 
     TK_PUNTO_COMA  shift, and go to state 47
 
@@ -3403,22 +3403,22 @@ State 193
 
 State 194
 
-  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER •
+  127 referencia: nombre_ref TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER .
 
     $default  reduce using rule 127 (referencia)
 
 
 State 195
 
-   54 sentencia: error TK_PUNTO_COMA •
+   54 sentencia: error TK_PUNTO_COMA .
 
     $default  reduce using rule 54 (sentencia)
 
 
 State 196
 
-   76 designador: TK_IDENT TK_COR_IZQ • expresion TK_COR_DER
-   77           | TK_IDENT TK_COR_IZQ • expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   76 designador: TK_IDENT TK_COR_IZQ . expresion TK_COR_DER
+   77           | TK_IDENT TK_COR_IZQ . expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3438,40 +3438,40 @@ State 196
 
 State 197
 
-   92 llamada_expr: TK_IDENT TK_PUNTO • TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
+   92 llamada_expr: TK_IDENT TK_PUNTO . TK_IDENT TK_PAR_IZQ lista_argumentos TK_PAR_DER
 
     TK_IDENT  shift, and go to state 214
 
 
 State 198
 
-   86 sent_redde: TK_REDDE TK_PUNTO_COMA •
+   86 sent_redde: TK_REDDE TK_PUNTO_COMA .
 
     $default  reduce using rule 86 (sent_redde)
 
 
 State 199
 
-   87 sent_redde: TK_REDDE expresion • fin_sent
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   87 sent_redde: TK_REDDE expresion . fin_sent
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PUNTO_COMA   shift, and go to state 47
     TK_AUT          shift, and go to state 84
@@ -3501,7 +3501,7 @@ State 199
 
 State 200
 
-   78 sent_si: TK_SI TK_PAR_IZQ • expresion cierra_par bloque cola_si
+   78 sent_si: TK_SI TK_PAR_IZQ . expresion cierra_par bloque cola_si
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3521,7 +3521,7 @@ State 200
 
 State 201
 
-   82 sent_dum: TK_DUM TK_PAR_IZQ • expresion cierra_par bloque
+   82 sent_dum: TK_DUM TK_PAR_IZQ . expresion cierra_par bloque
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3541,7 +3541,7 @@ State 201
 
 State 202
 
-   83 sent_per: TK_PER TK_PAR_IZQ • per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
+   83 sent_per: TK_PER TK_PAR_IZQ . per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
 
     TK_IDENT  shift, and go to state 218
     TK_VARIA  shift, and go to state 219
@@ -3553,28 +3553,28 @@ State 202
 
 State 203
 
-   88 sent_rumpe: TK_RUMPE fin_sent •
+   88 sent_rumpe: TK_RUMPE fin_sent .
 
     $default  reduce using rule 88 (sent_rumpe)
 
 
 State 204
 
-   89 sent_perge: TK_PERGE fin_sent •
+   89 sent_perge: TK_PERGE fin_sent .
 
     $default  reduce using rule 89 (sent_perge)
 
 
 State 205
 
-   68 sent_asignacion: asignacion fin_sent •
+   68 sent_asignacion: asignacion fin_sent .
 
     $default  reduce using rule 68 (sent_asignacion)
 
 
 State 206
 
-   69 asignacion: designador TK_ASIGNA • expresion
+   69 asignacion: designador TK_ASIGNA . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3594,7 +3594,7 @@ State 206
 
 State 207
 
-   70 asignacion: designador TK_ASIGNA_MAS • expresion
+   70 asignacion: designador TK_ASIGNA_MAS . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3614,7 +3614,7 @@ State 207
 
 State 208
 
-   71 asignacion: designador TK_ASIGNA_MENOS • expresion
+   71 asignacion: designador TK_ASIGNA_MENOS . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3634,7 +3634,7 @@ State 208
 
 State 209
 
-   72 asignacion: designador TK_ASIGNA_POR • expresion
+   72 asignacion: designador TK_ASIGNA_POR . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3654,7 +3654,7 @@ State 209
 
 State 210
 
-   73 asignacion: designador TK_ASIGNA_ENTRE • expresion
+   73 asignacion: designador TK_ASIGNA_ENTRE . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3674,7 +3674,7 @@ State 210
 
 State 211
 
-   74 asignacion: designador TK_ASIGNA_MODULO • expresion
+   74 asignacion: designador TK_ASIGNA_MODULO . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -3694,34 +3694,34 @@ State 211
 
 State 212
 
-   90 sent_llamada: llamada_expr fin_sent •
+   90 sent_llamada: llamada_expr fin_sent .
 
     $default  reduce using rule 90 (sent_llamada)
 
 
 State 213
 
-   76 designador: TK_IDENT TK_COR_IZQ expresion • TK_COR_DER
-   77           | TK_IDENT TK_COR_IZQ expresion • TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   76 designador: TK_IDENT TK_COR_IZQ expresion . TK_COR_DER
+   77           | TK_IDENT TK_COR_IZQ expresion . TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_COR_DER      shift, and go to state 228
     TK_AUT          shift, and go to state 84
@@ -3747,40 +3747,40 @@ State 213
 
 State 214
 
-   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT • TK_PAR_IZQ lista_argumentos TK_PAR_DER
+   92 llamada_expr: TK_IDENT TK_PUNTO TK_IDENT . TK_PAR_IZQ lista_argumentos TK_PAR_DER
 
     TK_PAR_IZQ  shift, and go to state 154
 
 
 State 215
 
-   87 sent_redde: TK_REDDE expresion fin_sent •
+   87 sent_redde: TK_REDDE expresion fin_sent .
 
     $default  reduce using rule 87 (sent_redde)
 
 
 State 216
 
-   78 sent_si: TK_SI TK_PAR_IZQ expresion • cierra_par bloque cola_si
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   78 sent_si: TK_SI TK_PAR_IZQ expresion . cierra_par bloque cola_si
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PAR_DER      shift, and go to state 229
     TK_AUT          shift, and go to state 84
@@ -3810,26 +3810,26 @@ State 216
 
 State 217
 
-   82 sent_dum: TK_DUM TK_PAR_IZQ expresion • cierra_par bloque
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   82 sent_dum: TK_DUM TK_PAR_IZQ expresion . cierra_par bloque
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PAR_DER      shift, and go to state 229
     TK_AUT          shift, and go to state 84
@@ -3859,9 +3859,9 @@ State 217
 
 State 218
 
-   75 designador: TK_IDENT •
-   76           | TK_IDENT • TK_COR_IZQ expresion TK_COR_DER
-   77           | TK_IDENT • TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
+   75 designador: TK_IDENT .
+   76           | TK_IDENT . TK_COR_IZQ expresion TK_COR_DER
+   77           | TK_IDENT . TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 196
 
@@ -3870,47 +3870,47 @@ State 218
 
 State 219
 
-   84 per_init: TK_VARIA • TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion
+   84 per_init: TK_VARIA . TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion
 
     TK_IDENT  shift, and go to state 232
 
 
 State 220
 
-   85 per_init: asignacion •
+   85 per_init: asignacion .
 
     $default  reduce using rule 85 (per_init)
 
 
 State 221
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init • TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
+   83 sent_per: TK_PER TK_PAR_IZQ per_init . TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque
 
     TK_PUNTO_COMA  shift, and go to state 233
 
 
 State 222
 
-   69 asignacion: designador TK_ASIGNA expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   69 asignacion: designador TK_ASIGNA expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -3937,26 +3937,26 @@ State 222
 
 State 223
 
-   70 asignacion: designador TK_ASIGNA_MAS expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   70 asignacion: designador TK_ASIGNA_MAS expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -3983,26 +3983,26 @@ State 223
 
 State 224
 
-   71 asignacion: designador TK_ASIGNA_MENOS expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   71 asignacion: designador TK_ASIGNA_MENOS expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -4029,26 +4029,26 @@ State 224
 
 State 225
 
-   72 asignacion: designador TK_ASIGNA_POR expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   72 asignacion: designador TK_ASIGNA_POR expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -4075,26 +4075,26 @@ State 225
 
 State 226
 
-   73 asignacion: designador TK_ASIGNA_ENTRE expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   73 asignacion: designador TK_ASIGNA_ENTRE expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -4121,26 +4121,26 @@ State 226
 
 State 227
 
-   74 asignacion: designador TK_ASIGNA_MODULO expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   74 asignacion: designador TK_ASIGNA_MODULO expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -4167,8 +4167,8 @@ State 227
 
 State 228
 
-   76 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER •
-   77           | TK_IDENT TK_COR_IZQ expresion TK_COR_DER • TK_COR_IZQ expresion TK_COR_DER
+   76 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER .
+   77           | TK_IDENT TK_COR_IZQ expresion TK_COR_DER . TK_COR_IZQ expresion TK_COR_DER
 
     TK_COR_IZQ  shift, and go to state 234
 
@@ -4177,14 +4177,14 @@ State 228
 
 State 229
 
-   58 cierra_par: TK_PAR_DER •
+   58 cierra_par: TK_PAR_DER .
 
     $default  reduce using rule 58 (cierra_par)
 
 
 State 230
 
-   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par • bloque cola_si
+   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par . bloque cola_si
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -4193,7 +4193,7 @@ State 230
 
 State 231
 
-   82 sent_dum: TK_DUM TK_PAR_IZQ expresion cierra_par • bloque
+   82 sent_dum: TK_DUM TK_PAR_IZQ expresion cierra_par . bloque
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -4202,14 +4202,14 @@ State 231
 
 State 232
 
-   84 per_init: TK_VARIA TK_IDENT • TK_DOS_PUNTOS tipo TK_ASIGNA expresion
+   84 per_init: TK_VARIA TK_IDENT . TK_DOS_PUNTOS tipo TK_ASIGNA expresion
 
     TK_DOS_PUNTOS  shift, and go to state 237
 
 
 State 233
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA • expresion TK_PUNTO_COMA asignacion cierra_par bloque
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA . expresion TK_PUNTO_COMA asignacion cierra_par bloque
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -4229,7 +4229,7 @@ State 233
 
 State 234
 
-   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ • expresion TK_COR_DER
+   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ . expresion TK_COR_DER
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -4249,7 +4249,7 @@ State 234
 
 State 235
 
-   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par bloque • cola_si
+   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par bloque . cola_si
 
     TK_SIN     shift, and go to state 240
     TK_ALITER  shift, and go to state 241
@@ -4261,14 +4261,14 @@ State 235
 
 State 236
 
-   82 sent_dum: TK_DUM TK_PAR_IZQ expresion cierra_par bloque •
+   82 sent_dum: TK_DUM TK_PAR_IZQ expresion cierra_par bloque .
 
     $default  reduce using rule 82 (sent_dum)
 
 
 State 237
 
-   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS • tipo TK_ASIGNA expresion
+   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS . tipo TK_ASIGNA expresion
 
     TK_TIPO_INTEGER  shift, and go to state 34
     TK_TIPO_VERITAS  shift, and go to state 35
@@ -4280,26 +4280,26 @@ State 237
 
 State 238
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion • TK_PUNTO_COMA asignacion cierra_par bloque
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion . TK_PUNTO_COMA asignacion cierra_par bloque
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PUNTO_COMA   shift, and go to state 244
     TK_AUT          shift, and go to state 84
@@ -4325,26 +4325,26 @@ State 238
 
 State 239
 
-   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion • TK_COR_DER
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion . TK_COR_DER
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_COR_DER      shift, and go to state 245
     TK_AUT          shift, and go to state 84
@@ -4370,14 +4370,14 @@ State 239
 
 State 240
 
-   81 cola_si: TK_SIN • TK_PAR_IZQ expresion cierra_par bloque cola_si
+   81 cola_si: TK_SIN . TK_PAR_IZQ expresion cierra_par bloque cola_si
 
     TK_PAR_IZQ  shift, and go to state 246
 
 
 State 241
 
-   80 cola_si: TK_ALITER • bloque
+   80 cola_si: TK_ALITER . bloque
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -4386,21 +4386,21 @@ State 241
 
 State 242
 
-   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par bloque cola_si •
+   78 sent_si: TK_SI TK_PAR_IZQ expresion cierra_par bloque cola_si .
 
     $default  reduce using rule 78 (sent_si)
 
 
 State 243
 
-   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo • TK_ASIGNA expresion
+   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo . TK_ASIGNA expresion
 
     TK_ASIGNA  shift, and go to state 248
 
 
 State 244
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA • asignacion cierra_par bloque
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA . asignacion cierra_par bloque
 
     TK_IDENT  shift, and go to state 218
 
@@ -4410,14 +4410,14 @@ State 244
 
 State 245
 
-   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER •
+   77 designador: TK_IDENT TK_COR_IZQ expresion TK_COR_DER TK_COR_IZQ expresion TK_COR_DER .
 
     $default  reduce using rule 77 (designador)
 
 
 State 246
 
-   81 cola_si: TK_SIN TK_PAR_IZQ • expresion cierra_par bloque cola_si
+   81 cola_si: TK_SIN TK_PAR_IZQ . expresion cierra_par bloque cola_si
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -4437,14 +4437,14 @@ State 246
 
 State 247
 
-   80 cola_si: TK_ALITER bloque •
+   80 cola_si: TK_ALITER bloque .
 
     $default  reduce using rule 80 (cola_si)
 
 
 State 248
 
-   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA • expresion
+   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA . expresion
 
     TK_IDENT    shift, and go to state 56
     TK_CADENA   shift, and go to state 57
@@ -4464,7 +4464,7 @@ State 248
 
 State 249
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion • cierra_par bloque
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion . cierra_par bloque
 
     TK_PAR_DER  shift, and go to state 229
 
@@ -4475,26 +4475,26 @@ State 249
 
 State 250
 
-   81 cola_si: TK_SIN TK_PAR_IZQ expresion • cierra_par bloque cola_si
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   81 cola_si: TK_SIN TK_PAR_IZQ expresion . cierra_par bloque cola_si
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_PAR_DER      shift, and go to state 229
     TK_AUT          shift, and go to state 84
@@ -4524,26 +4524,26 @@ State 250
 
 State 251
 
-   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion •
-   97 expresion: expresion • TK_AUT expresion
-   98          | expresion • TK_ET expresion
-   99          | expresion • TK_BARRA expresion
-  100          | expresion • TK_XOR expresion
-  101          | expresion • TK_AMPERSAND expresion
-  102          | expresion • TK_IGUAL expresion
-  103          | expresion • TK_DIFERENTE expresion
-  104          | expresion • TK_MENOR expresion
-  105          | expresion • TK_MENOR_IGUAL expresion
-  106          | expresion • TK_MAYOR expresion
-  107          | expresion • TK_MAYOR_IGUAL expresion
-  108          | expresion • TK_DESP_IZQ expresion
-  109          | expresion • TK_DESP_DER expresion
-  110          | expresion • TK_DESP_LOG expresion
-  111          | expresion • TK_MAS expresion
-  112          | expresion • TK_MENOS expresion
-  113          | expresion • TK_POR expresion
-  114          | expresion • TK_ENTRE expresion
-  115          | expresion • TK_MODULO expresion
+   84 per_init: TK_VARIA TK_IDENT TK_DOS_PUNTOS tipo TK_ASIGNA expresion .
+   97 expresion: expresion . TK_AUT expresion
+   98          | expresion . TK_ET expresion
+   99          | expresion . TK_BARRA expresion
+  100          | expresion . TK_XOR expresion
+  101          | expresion . TK_AMPERSAND expresion
+  102          | expresion . TK_IGUAL expresion
+  103          | expresion . TK_DIFERENTE expresion
+  104          | expresion . TK_MENOR expresion
+  105          | expresion . TK_MENOR_IGUAL expresion
+  106          | expresion . TK_MAYOR expresion
+  107          | expresion . TK_MAYOR_IGUAL expresion
+  108          | expresion . TK_DESP_IZQ expresion
+  109          | expresion . TK_DESP_DER expresion
+  110          | expresion . TK_DESP_LOG expresion
+  111          | expresion . TK_MAS expresion
+  112          | expresion . TK_MENOS expresion
+  113          | expresion . TK_POR expresion
+  114          | expresion . TK_ENTRE expresion
+  115          | expresion . TK_MODULO expresion
 
     TK_AUT          shift, and go to state 84
     TK_ET           shift, and go to state 85
@@ -4570,7 +4570,7 @@ State 251
 
 State 252
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par • bloque
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par . bloque
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -4579,7 +4579,7 @@ State 252
 
 State 253
 
-   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par • bloque cola_si
+   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par . bloque cola_si
 
     TK_LLAVE_IZQ  shift, and go to state 159
 
@@ -4588,14 +4588,14 @@ State 253
 
 State 254
 
-   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque •
+   83 sent_per: TK_PER TK_PAR_IZQ per_init TK_PUNTO_COMA expresion TK_PUNTO_COMA asignacion cierra_par bloque .
 
     $default  reduce using rule 83 (sent_per)
 
 
 State 255
 
-   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par bloque • cola_si
+   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par bloque . cola_si
 
     TK_SIN     shift, and go to state 240
     TK_ALITER  shift, and go to state 241
@@ -4607,6 +4607,6 @@ State 255
 
 State 256
 
-   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par bloque cola_si •
+   81 cola_si: TK_SIN TK_PAR_IZQ expresion cierra_par bloque cola_si .
 
     $default  reduce using rule 81 (cola_si)

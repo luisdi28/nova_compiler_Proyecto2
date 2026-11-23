@@ -2079,35 +2079,169 @@ El tercer argumento es el valor esperado de \nv{R6}.
 
 \section{Bitácora de actividades}
 
-\begin{center}
-\fcolorbox{red}{yellow!25}{\parbox{0.92\textwidth}{\centering\textbf{PENDIENTE
-ANTES DE ENTREGAR:} esta tabla está vacía. La especificación pide
-explícitamente «tabla de actividades por cada estudiante: bitácora con el total
-de horas trabajadas». Hay que llenar las fechas, las horas de cada integrante y
-los totales, y borrar este aviso.}}
-\end{center}
+En la columna de responsables, el nombre sin paréntesis es quien llevó la
+actividad, y lo que va como \emph{apoyo} son los compañeros que colaboraron en
+ella sin conducirla. Ninguna etapa la sacó una sola persona: el trabajo fue
+continuo entre los tres y por eso las horas aparecen repartidas en casi todas
+las filas, no concentradas en el responsable.
+
+\textbf{Las horas son una estimación} reconstruida a partir del alcance de cada
+actividad y de los días que abarcó, no un registro llevado al día: el equipo no
+cronometró el trabajo. Se dice así para no presentar como medido algo que no se
+midió, con el mismo criterio que se aplica en la sección de atributos al hablar
+del consumo de potencia.
 
 \medskip
 
 \begin{table}[H]
-\centering
-\begin{tabular}{p{2.6cm}p{6.2cm}cccc}
+\centering\footnotesize
+\begin{tabular}{p{2.2cm}p{4.6cm}p{2.6cm}ccc>{\bfseries}c}
 \toprule
-\textbf{Fecha} & \textbf{Actividad} & \textbf{Luis Diego} & \textbf{Joseph} & \textbf{Isaac} & \textbf{Total} \\
+\textbf{Fecha} & \textbf{Actividad} & \textbf{Responsables} & \textbf{L. Diego} & \textbf{Joseph} & \textbf{Isaac} & Total \\
 \midrule
- & Iteración 1: IDE (sugerencias, arreglos, errores, clones) & & & & \\
- & Iteración 2: TAC y bloques básicos & & & & \\
- & Iteración 3: vivacidad, DCE, unrolling, reordenamiento, \textit{spilling} & & & & \\
- & Iteración 4: calendarización y empaquetado de \textit{bundles} & & & & \\
- & Iteración 5: integración con caché y mediciones & & & & \\
- & Pruebas y corrección de errores & & & & \\
- & Documentación & & & & \\
+30--31 oct & Alineación con la versión vigente de CERBERO y aplicación de las observaciones de la revisión del Proyecto I & Luis Diego \emph{(apoyo: Joseph, Isaac)} & 5 & 2 & 2 & 9 \\
+\addlinespace
+31 oct -- 1 nov & \textbf{Iteración 1}: prototipo de IDE & Luis Diego \emph{(apoyo: Joseph, Isaac)} & 8 & 3 & 3 & 14 \\
+\addlinespace
+1 -- 2 nov & \textbf{Iteración 2}: representación intermedia e identificación de bloques básicos & Luis Diego \emph{(apoyo: Joseph, Isaac)} & 4 & 2 & 2 & 8 \\
+\addlinespace
+2 -- 5 nov & \textbf{Iteración 3} (primera parte): análisis de vivacidad sobre el grafo de flujo y eliminación de código muerto & Luis Diego, Joseph \emph{(apoyo: Isaac)} & 8 & 7 & 3 & 18 \\
+\addlinespace
+5 -- 13 nov & \textbf{Iteración 3} (resto): desenrollado de lazos, reordenamiento de instrucciones y asignación de registros con derrame, más la calendarización estática y el empaquetado de bundles que exige el backend VLIW & Isaac, Joseph \emph{(apoyo: Luis Diego)} & 5 & 13 & 13 & 31 \\
+\addlinespace
+13 -- 17 nov & Afinamiento del trabajo acumulado y ampliación del conjunto de pruebas & Luis Diego \emph{(apoyo: Joseph, Isaac)} & 6 & 3 & 4 & 13 \\
+\addlinespace
+18 nov & Primera unificación del compilador con el proyecto de arquitectura & Luis Diego \emph{(apoyo: Joseph, Isaac)} & 4 & 2 & 2 & 8 \\
+\addlinespace
+18 -- 20 nov & Documentación técnica solicitada en la especificación & Isaac, Joseph \emph{(apoyo: Luis Diego)} & 3 & 6 & 7 & 16 \\
+\addlinespace
+20 -- 22 nov & \textbf{Integración} (§7.3): medición del efecto de los niveles de optimización sobre la jerarquía de caché. Unificación final con la arquitectura terminada y cierre de la documentación & Luis Diego, Isaac, Joseph & 6 & 5 & 5 & 16 \\
 \midrule
-\multicolumn{2}{l}{\textbf{Total}} & & & & \\
+\multicolumn{3}{l}{\textbf{Total de horas}} & 49 & 43 & 41 & 133 \\
 \bottomrule
 \end{tabular}
-\caption{Bitácora de horas por integrante.}
+\caption{Bitácora de actividades y horas por integrante.}
 \end{table}
+
+\textbf{Por qué solo aparecen tres iteraciones.} La §7.2 de la especificación
+define tres para el compilador: el IDE, la representación intermedia con los
+bloques básicos, y el conjunto de loop unrolling, spilling register, eliminación
+de código muerto y reordenamiento. Las cinco iteraciones del enunciado son las
+de \textbf{arquitectura} (§7.1), y las dos últimas ---caché L2 y análisis de
+rendimiento--- no tienen una iteración equivalente en el compilador: el trabajo
+que les corresponde entra por la §7.3, \textit{Integración
+Arquitectura--Compilador}, que es la fase conjunta de los dos cursos. Por eso la
+última fila de la tabla dice «Integración» y no «Iteración 5».
+
+\subsection{Detalle del trabajo y de las decisiones}
+
+\paragraph{30--31 de octubre. Alineación con la arquitectura y revisión del
+Proyecto I.} La revisión del Proyecto I dejó exactamente dos observaciones, y
+las dos se atendieron aquí. La primera fue que el proyecto no estaba enlazado
+contra la versión vigente de la arquitectura; se volvió a enlazar y se verificó
+con el ensamblador independiente del equipo de CE4301, que acepta la salida del
+compilador sin un bit de diferencia en 26 programas. La segunda fue que la tabla
+de símbolos no mostraba la dirección de memoria, y se corrigió imprimiendo la
+dirección absoluta junto con su forma como desplazamiento del marco, por
+ejemplo \nv{DMEM @0xFFC0 = r14+12}: la primera sirve para apuntar a la memoria
+del procesador y la segunda para leer el código generado. Se empezó por aquí, y
+no por la iteración 1, porque una base que no corresponde a la arquitectura
+vigente invalida cualquier medición posterior.
+
+\paragraph{31 de octubre -- 1 de noviembre. Iteración 1: el IDE.} Se
+implementaron las cuatro funciones que pide la especificación: sugerencias de
+código mientras se escribe, corrección automática de errores de terminación y de
+balanceo, marcado gráfico de errores con descripción, y detección de clones de
+Tipo I y II entre archivos. La decisión de fondo fue dónde poner cada cosa: la
+\textbf{lógica} vive en C, en \nv{fase5\_ide/}, y la interfaz es web servida por
+Python, porque el profesor indicó que la lógica del IDE y del compilador debía
+ir en C. Eso tiene una consecuencia útil: las mismas rutinas que usa el IDE se
+pueden llamar desde la terminal, y por eso el núcleo del IDE se puede probar sin
+abrir un navegador. Para los clones se eligió codificación parametrizada con
+subsecuencia común más larga, y no comparación de texto, porque es lo que
+permite detectar Tipo II --- el mismo código con los identificadores renombrados
+de forma consistente --- y no solo copias literales.
+
+\paragraph{1 -- 2 de noviembre. Iteración 2: representación intermedia y bloques
+básicos.} Salió más rápido que las demás porque el código de tres direcciones ya
+existía del Proyecto I; el trabajo fue exponerlo con \nv{--ir} y construir
+sobre él la identificación de bloques básicos y el grafo de flujo de control,
+visibles con \nv{--bloques}. La decisión que importa es que el grafo se
+construye sobre el TAC y no sobre el ensamblador, porque el TAC es independiente
+de CERBERO: si la arquitectura cambia, el análisis sigue sirviendo. Esa decisión
+es la que hizo posible que las iteraciones siguientes se apoyaran en el mismo
+grafo.
+
+\paragraph{2 -- 5 de noviembre. Iteración 3, primera parte: vivacidad y código
+muerto.} El análisis de vivacidad se resolvió como un punto fijo hacia atrás
+sobre el grafo, con los conjuntos de uso y definición por bloque; converge porque
+los conjuntos solo crecen sobre un universo finito de nombres. La decisión de
+diseño con más consecuencias fue concentrar en una sola función el efecto de cada
+instrucción del TAC: qué define, qué usa, si tiene efectos y si toma una
+dirección. El análisis, la eliminación de código muerto y el panel del IDE leen
+esa misma tabla, así que no pueden contradecirse entre ellos. Sobre qué nunca se
+elimina, la regla se fijó por la semántica observable del programa: no se quitan
+divisiones ni módulos, ni las comprobaciones de rango, ni las escrituras a
+memoria, ni las llamadas con efectos, porque de ellas dependen los códigos de
+aborto del procesador; eliminar una división que iba a abortar cambiaría el
+resultado del programa.
+
+\paragraph{5 -- 13 de noviembre. Resto de la iteración 3.} Aquí
+entraron las tres transformaciones que faltaban --- desenrollado de lazos,
+reordenamiento y asignación de registros con derrame --- junto con la
+calendarización estática y el empaquetado de bundles, que no son una iteración
+aparte sino lo que el backend necesita para emitir código VLIW legal: sin
+calendarizar, la regla de tres bundles entre productor y consumidor se violaría.
+El desenrollado se hizo
+con factor configurable (\nv{--unroll=N}) y heurística de decisión, y con
+precondiciones que pueden rechazar el factor pedido: si el cuerpo desplegado no
+cabe en el alcance de los saltos o en la memoria de instrucciones, no se
+desenrolla. Es deliberado que \nv{--unroll=N} sea una petición y no una orden,
+porque preferir código correcto y lento sobre código roto y rápido es la decisión
+que corresponde. La asignación de registros se hizo por barrido lineal con
+derrame a la pila, que es lo que cabe en un compilador de este alcance; el
+reordenamiento respeta las dependencias verdaderas y renombra las falsas (WAR y
+WAW) cuando puede probar que es seguro, y no toca las que cruzan una llamada,
+porque no sabe qué hace la función.
+
+\paragraph{13 -- 17 de noviembre. Afinamiento y pruebas.} Se amplió el conjunto
+de pruebas hasta cubrir las cinco categorías obligatorias con holgura y se
+corrigieron los defectos que aparecieron al cruzar transformaciones. El criterio
+de la batería de equivalencia se fijó aquí y es el que da confianza en todo lo
+demás: cada programa se compila en los tres niveles y se compara el valor de
+retorno y la salida del programa entre niveles, sobre el procesador. Una
+optimización que cambie un resultado falla la prueba, sin importar cuántos ciclos
+ahorre.
+
+\paragraph{18 de noviembre. Primera unificación con la arquitectura.} La unión no
+funcionó a la primera, y la causa resultó instructiva. El banco de pruebas lee la
+salida del programa metiéndose en la memoria del procesador por nombre
+jerárquico, y la jerarquía de caché cambió esa ruta. Pero corregir la ruta no
+alcanzaba: \textbf{la L1 de datos es de escritura directa y la L2 es de escritura
+diferida}, así que cuando el programa se detiene lo que escribió puede estar
+todavía sucio en la L2, sin haber bajado a la memoria principal. Leer la memoria
+en ese momento habría devuelto ceros: los programas habrían corrido, habrían dado
+el valor de retorno correcto y habrían reportado cero valores de salida. Un fallo
+silencioso. Se resolvió esperando la señal que el procesador expone para indicar
+que no queda nada en vuelo, en vez de esperar un número fijo de ciclos.
+
+\paragraph{18 -- 20 de noviembre. Documentación.} Se redactó la documentación
+técnica que pide la especificación, con los atributos de pensamiento crítico y
+pensamiento en ingeniería, los diagramas obligatorios y las instrucciones de uso.
+
+\paragraph{20 -- 22 de noviembre. Integración y cierre.} Se midió el efecto de
+los niveles de optimización sobre la jerarquía de memoria, que es lo que pide la
+§7.3 de la especificación y alimenta la iteración 5 de arquitectura, y se
+unificó el proyecto con la arquitectura terminada. La decisión
+metodológica que vale la pena señalar es que la medición se recoge dentro de la
+misma batería que verifica la equivalencia entre niveles: así la tabla de
+rendimiento y la prueba de corrección hablan de los mismos binarios, y no puede
+haber discrepancia entre lo que se verificó y lo que se midió. Las cifras
+agregadas se reportan como sumas sobre el corpus y no como promedios de
+porcentajes, porque promediar tasas le daría el mismo peso a un programa de cien
+ciclos que a uno de trescientos mil. De ahí salió el resultado principal del
+informe: de los ciclos que ahorra el nivel máximo, el 91,5\,\% se ahorran por no
+ejecutar la operación y solo el 8,5\,\% por empaquetarla mejor.
 
 \section{Conclusiones}
 

@@ -553,12 +553,22 @@ hay que garantizar es el comportamiento de la lógica en C.
 
 ## 10. Qué sigue
 
+El lado del compilador tiene **tres** iteraciones, no cinco. Son las de la §7.2
+de la especificación:
+
 | Iteración | Contenido |
 |---|---|
+| 1 | El IDE con todos sus requerimientos (este documento) |
 | 2 | Representación intermedia e identificación de bloques básicos |
 | 3 | Loop unrolling, spilling register, eliminación de código muerto, reordenamiento |
-| 4 | Calendarización estática y empaquetado de bundles VLIW |
-| 5 | Integración con la jerarquía de caché y análisis de métricas |
+
+> **Corrección.** Una versión anterior de esta tabla listaba una «Iteración 4:
+> calendarización y empaquetado de bundles» y una «Iteración 5: integración con
+> la jerarquía de caché». **Esas dos son iteraciones de arquitectura** (§7.1.4 y
+> §7.1.5), no del compilador. El trabajo existe y está hecho, pero pertenece a
+> la §7.3, *Integración Arquitectura–Compilador*, que es una fase conjunta y no
+> una iteración del compilador. Ver
+> [ITERACION5_NIVELES.md](ITERACION5_NIVELES.md), que responde a la §7.1.5.
 
 La Iteración 2 ya tiene base: la generación de TAC existe desde el Proyecto I
 (`fase4_codigo/tac.c`), y lo que falta es la construcción del grafo de flujo
